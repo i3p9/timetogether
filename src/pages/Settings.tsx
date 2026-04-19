@@ -1,15 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import {
-	ChevronLeft,
-	CheckCircle,
-	Smartphone,
-	Globe,
-} from "lucide-react";
-
-interface Settings {
-	is24HourFormat: boolean;
-}
+import { ChevronLeft, CheckCircle, Smartphone, Globe } from "lucide-react";
+import type { Settings } from "../types";
 
 interface SettingsPageProps {
 	settings: Settings;
@@ -28,15 +20,14 @@ export function SettingsPage({
 			"(display-mode: standalone)"
 		).matches;
 		const isInWebAppiOS =
-			(window.navigator as any).standalone === true;
+			(window.navigator as Navigator & { standalone?: boolean }).standalone ===
+			true;
 		setIsInstalled(isStandalone || isInWebAppiOS);
 	}, []);
 
 	const getInstallInstructions = () => {
 		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-		const isSafari = /^((?!chrome|android).)*safari/i.test(
-			navigator.userAgent
-		);
+		const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
 		if (isIOS && isSafari) {
 			return {
@@ -109,13 +100,9 @@ export function SettingsPage({
 									/>
 									<span
 										className={`absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full transition-all ${
-											settings.is24HourFormat
-												? "bg-sky-600"
-												: "bg-gray-300"
+											settings.is24HourFormat ? "bg-sky-600" : "bg-gray-300"
 										} before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:transition-all before:rounded-full ${
-											settings.is24HourFormat
-												? "before:translate-x-6"
-												: ""
+											settings.is24HourFormat ? "before:translate-x-6" : ""
 										}`}
 									></span>
 								</label>
@@ -140,8 +127,8 @@ export function SettingsPage({
 											App Installed
 										</h3>
 										<p className='text-sm text-gray-600'>
-											Congrats! You have the app installed and can use
-											it offline.
+											Congrats! You have the app installed and can use it
+											offline.
 										</p>
 									</div>
 								</div>
@@ -157,24 +144,18 @@ export function SettingsPage({
 												{installInstructions.title}
 											</h3>
 											<p className='text-sm text-gray-600 mb-3'>
-												Get the full app experience with offline
-												support
+												Get the full app experience with offline support
 											</p>
 										</div>
 									</div>
 
 									<div className='space-y-3'>
 										{installInstructions.steps.map((step, index) => (
-											<div
-												key={index}
-												className='flex items-start gap-3'
-											>
+											<div key={index} className='flex items-start gap-3'>
 												<div className='w-6 h-6 bg-cyan-100 rounded-full flex items-center justify-center text-cyan-600 text-xs font-semibold flex-shrink-0 mt-0.5'>
 													{index + 1}
 												</div>
-												<p className='text-sm text-gray-700 flex-1'>
-													{step}
-												</p>
+												<p className='text-sm text-gray-700 flex-1'>{step}</p>
 											</div>
 										))}
 									</div>

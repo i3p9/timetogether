@@ -1,24 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { storage } from "../storage";
-import { searchTimezones, TimezoneData } from "../timezones";
+import { TIMEZONE_DATA } from "../timezones";
+import type { Friend, Settings, TimezoneData } from "../types";
 import { TimeDisplay } from "../components/TimeDisplay";
 import { FriendsList } from "../components/FriendsList";
 import { FriendModal } from "../components/FriendModal";
 import { InstallPrompt } from "../components/InstallPrompt";
-
-interface Friend {
-	id: string;
-	name: string;
-	timezone: string;
-	timezoneDisplay: string;
-	customLocation?: string;
-	addedAt: Date;
-}
-
-interface Settings {
-	is24HourFormat: boolean;
-}
 
 interface HomePageProps {
 	settings: Settings;
@@ -29,16 +17,14 @@ export function HomePage({ settings }: HomePageProps) {
 	const [currentTime, setCurrentTime] = useState(new Date());
 	const [friends, setFriends] = useState<Friend[]>([]);
 	const [showModal, setShowModal] = useState(false);
-	const [editingFriend, setEditingFriend] = useState<Friend | null>(
+	const [editingFriend, setEditingFriend] = useState<Friend | null>(null);
+	const [friendName, setFriendName] = useState("");
+	const [selectedTimezone, setSelectedTimezone] = useState<TimezoneData | null>(
 		null
 	);
-	const [friendName, setFriendName] = useState("");
-	const [selectedTimezone, setSelectedTimezone] =
-		useState<TimezoneData | null>(null);
 	const [timezoneSearch, setTimezoneSearch] = useState("");
 	const [customLocation, setCustomLocation] = useState("");
-	const [showTimezoneDropdown, setShowTimezoneDropdown] =
-		useState(false);
+	const [showTimezoneDropdown, setShowTimezoneDropdown] = useState(false);
 	const [isInitialized, setIsInitialized] = useState(false);
 
 	// Load data from storage on mount
@@ -77,10 +63,7 @@ export function HomePage({ settings }: HomePageProps) {
 
 		return () => {
 			window.removeEventListener("resize", setViewportHeight);
-			window.removeEventListener(
-				"orientationchange",
-				setViewportHeight
-			);
+			window.removeEventListener("orientationchange", setViewportHeight);
 		};
 	}, []);
 
@@ -97,10 +80,7 @@ export function HomePage({ settings }: HomePageProps) {
 		};
 
 		// Break formatted result into parts
-		const parts = new Intl.DateTimeFormat(
-			"en-US",
-			options
-		).formatToParts(date);
+		const parts = new Intl.DateTimeFormat("en-US", options).formatToParts(date);
 
 		const time = parts
 			.filter((p) => p.type !== "dayPeriod") // keep literals like ":" intact
@@ -135,7 +115,7 @@ export function HomePage({ settings }: HomePageProps) {
 		if (friend) {
 			setEditingFriend(friend);
 			setFriendName(friend.name);
-			const timezoneData = searchTimezones("").find(
+			const timezoneData = TIMEZONE_DATA.find(
 				(tz) => tz.id === friend.timezone
 			);
 			setSelectedTimezone(timezoneData || null);
@@ -174,13 +154,13 @@ export function HomePage({ settings }: HomePageProps) {
 								timezone: selectedTimezone.id,
 								timezoneDisplay: selectedTimezone.displayName,
 								customLocation: customLocation.trim() || undefined,
-						  }
+							}
 						: f
 				)
 			);
 		} else {
 			const newFriend: Friend = {
-				id: Date.now().toString(),
+				id: crypto.randomUUID(),
 				name: friendName.trim(),
 				timezone: selectedTimezone.id,
 				timezoneDisplay: selectedTimezone.displayName,
@@ -207,7 +187,6 @@ export function HomePage({ settings }: HomePageProps) {
 				currentTime={currentTime}
 				formatTime={formatTime}
 				getUserTimezone={getUserTimezone}
-				showSettings={false}
 				onSettingsToggle={handleSettingsToggle}
 			/>
 

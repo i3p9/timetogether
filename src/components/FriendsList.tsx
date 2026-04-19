@@ -1,18 +1,10 @@
 import { Plus, Sun, Moon, EggOff } from "lucide-react";
 import { useState } from "react";
-import { getCountryFlag } from "../utils/countryFlags";
-import { TIMEZONE_DATA } from "../timezones";
+import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
 import { ContextMenu } from "./ContextMenu";
 import { getDayOrNight } from "../utils/dayNight";
-
-interface Friend {
-	id: string;
-	name: string;
-	timezone: string;
-	timezoneDisplay: string;
-	customLocation?: string;
-	addedAt: Date;
-}
+import { formatOffset, getRelativeOffsetMinutes } from "../utils/offset";
+import type { Friend } from "../types";
 
 interface FriendsListProps {
 	friends: Friend[];
@@ -47,39 +39,15 @@ export function FriendsList({
 		y: number;
 	} | null>(null);
 
-	const [longPressActive, setLongPressActive] = useState<
-		string | null
-	>(null);
+	const [longPressActive, setLongPressActive] = useState<string | null>(null);
 
-	const getCountryForTimezone = (timezoneId: string): string => {
-		const timezoneData = TIMEZONE_DATA.find(
-			(tz) => tz.id === timezoneId
-		);
-		return timezoneData?.country || "Unknown";
-	};
-
-	const getTimezoneOffset = (timezone: string): number => {
-		const now = new Date();
-		const userOffset = now.getTimezoneOffset();
-		const friendDate = new Date(
-			now.toLocaleString("en-US", { timeZone: timezone })
-		);
-		const friendOffset =
-			(now.getTime() - friendDate.getTime()) / (1000 * 60);
-		return Math.round((userOffset - friendOffset) / 60);
-	};
-
-	const getDateForTimezone = (
-		date: Date,
-		timezone: string
-	): Array<string> => {
+	const getDateForTimezone = (date: Date, timezone: string): Array<string> => {
 		const userDate = new Date().toDateString();
 		const friendDate = new Date(
 			date.toLocaleString("en-US", { timeZone: timezone })
 		).toDateString();
 
-		const offset = getTimezoneOffset(timezone);
-		const offsetText = offset > 0 ? `+${offset}` : `${offset}`;
+		const offsetText = formatOffset(getRelativeOffsetMinutes(timezone, date));
 
 		if (friendDate === userDate) {
 			return ["Today", offsetText];
@@ -135,6 +103,7 @@ export function FriendsList({
 	};
 
 	// Single long press handler for all friends
+	type LongPressEl = HTMLElement & { longPressTimeout?: number | null };
 	const createLongPressHandlers = (friend: Friend) => {
 		const start = (event: React.TouchEvent | React.MouseEvent) => {
 			event.preventDefault();
@@ -149,8 +118,8 @@ export function FriendsList({
 			}, 600);
 
 			// Store timeout on the element to clear it later
-			const element = event.currentTarget as HTMLElement;
-			(element as any).longPressTimeout = timeout;
+			const element = event.currentTarget as LongPressEl;
+			element.longPressTimeout = timeout;
 		};
 
 		const clear = () => {
@@ -158,18 +127,18 @@ export function FriendsList({
 			// Clear any existing timeout
 			const element = document.querySelector(
 				`[data-friend-id="${friend.id}"]`
-			) as HTMLElement;
-			if (element && (element as any).longPressTimeout) {
-				window.clearTimeout((element as any).longPressTimeout);
-				(element as any).longPressTimeout = null;
+			) as LongPressEl | null;
+			if (element && element.longPressTimeout) {
+				window.clearTimeout(element.longPressTimeout);
+				element.longPressTimeout = null;
 			}
 		};
 
 		const end = (event: React.TouchEvent | React.MouseEvent) => {
-			const element = event.currentTarget as HTMLElement;
-			if ((element as any).longPressTimeout) {
-				window.clearTimeout((element as any).longPressTimeout);
-				(element as any).longPressTimeout = null;
+			const element = event.currentTarget as LongPressEl;
+			if (element.longPressTimeout) {
+				window.clearTimeout(element.longPressTimeout);
+				element.longPressTimeout = null;
 			}
 			setLongPressActive(null);
 		};
@@ -211,8 +180,8 @@ export function FriendsList({
 								No timezones added yet
 							</h3>
 							<p className='text-gray-500 mb-8 max-w-sm'>
-								Add friends, family, or colleagues to track their time
-								zones and stay connected across the globe.
+								Add friends, family, or colleagues to track their time zones and
+								stay connected across the globe.
 							</p>
 							<button
 								onClick={onAddFriend}
@@ -224,10 +193,7 @@ export function FriendsList({
 					) : (
 						sortedFriends.map((friend, index) => {
 							const longPressProps = createLongPressHandlers(friend);
-							const [time, ampm] = formatTime(
-								currentTime,
-								friend.timezone
-							);
+							const [time, ampm] = formatTime(currentTime, friend.timezone);
 							const [timeOfDay, color] = getTimeOfDay(
 								currentTime,
 								friend.timezone
@@ -242,9 +208,7 @@ export function FriendsList({
 									<div
 										data-friend-id={friend.id}
 										className={`bg-white/80 backdrop-blur rounded-2xl p-2 border border-gray-100/50 ios-card flex justify-between items-center cursor-pointer select-none long-press-card ${
-											longPressActive === friend.id
-												? "long-press-active"
-												: ""
+											longPressActive === friend.id ? "long-press-active" : ""
 										}`}
 										{...longPressProps}
 									>
@@ -266,22 +230,15 @@ export function FriendsList({
 														friend.timezone.replace("_", " ")}
 												</span>
 											</div>
-											<div
-												className={`${colorMap[color]} text-xs font-medium`}
-											>
+											<div className={`${colorMap[color]} text-xs font-medium`}>
 												{timeOfDay}
 											</div>
 										</div>
 										<div className='text-right flex flex-col items-end gap-1'>
 											<div className='flex items-center gap-2'>
-												{getDayOrNight(
-													currentTime,
-													friend.timezone
-												) === "day" ? (
-													<Sun
-														size={16}
-														className='text-yellow-500'
-													/>
+												{getDayOrNight(currentTime, friend.timezone) ===
+												"day" ? (
+													<Sun size={16} className='text-yellow-500' />
 												) : (
 													<Moon size={16} className='text-blue-500' />
 												)}
@@ -293,15 +250,12 @@ export function FriendsList({
 												</span>
 											</div>
 											<span className='text-sm text-gray-400'>
-												{relativeDay}{" "}
-												<span className='text-xs'>{offset}</span>
+												{relativeDay} <span className='text-xs'>{offset}</span>
 											</span>
 										</div>
 									</div>
 									{/* Divider between friends */}
-									{index < sortedFriends.length - 1 && (
-										<div className='h-3' />
-									)}
+									{index < sortedFriends.length - 1 && <div className='h-3' />}
 								</div>
 							);
 						})
