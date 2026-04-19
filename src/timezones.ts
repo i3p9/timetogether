@@ -1,12 +1,6 @@
 // Comprehensive timezone data generated from moment-timezone
-export interface TimezoneData {
-  id: string; // IANA timezone ID
-  city: string; // Primary city name
-  region: string; // State/Province/Country
-  country: string; // Country code or name
-  searchTerms: string[]; // Terms to search by
-  displayName: string; // How to show it to user
-}
+import type { TimezoneData } from "./types";
+export type { TimezoneData };
 
 export const TIMEZONE_DATA: TimezoneData[] = [
   {

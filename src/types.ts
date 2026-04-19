@@ -1,0 +1,21 @@
+export interface Friend {
+	id: string;
+	name: string;
+	timezone: string;
+	timezoneDisplay: string;
+	customLocation?: string;
+	addedAt: Date;
+}
+
+export interface Settings {
+	is24HourFormat: boolean;
+}
+
+export interface TimezoneData {
+	id: string;
+	city: string;
+	region: string;
+	country: string;
+	searchTerms: string[];
+	displayName: string;
+}

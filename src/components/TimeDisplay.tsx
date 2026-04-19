@@ -1,8 +1,5 @@
 import { Settings } from "lucide-react";
-import {
-	getCountryFlag,
-	getCountryForTimezone,
-} from "../utils/countryFlags";
+import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
 
 interface TimeDisplayProps {
 	currentTime: Date;
@@ -12,7 +9,6 @@ interface TimeDisplayProps {
 		is24Hour?: boolean
 	) => Array<string>;
 	getUserTimezone: () => string;
-	showSettings: boolean;
 	onSettingsToggle: () => void;
 }
 
@@ -34,9 +30,7 @@ export function TimeDisplay({
 				<Settings size={20} />
 			</button>
 			<div className='text-center w-full'>
-				<h1 className='text-lg font-normal mb-4 opacity-90'>
-					Your Time
-				</h1>
+				<h1 className='text-lg font-normal mb-4 opacity-90'>Your Time</h1>
 				<div className='text-6xl md:text-7xl font-semibold mb-4 font-mono'>
 					{time}
 					<span className='ml-2 text-4xl md:text-5xl'>

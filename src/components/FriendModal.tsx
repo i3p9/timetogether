@@ -1,15 +1,7 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import { TimezoneData, searchTimezones } from "../timezones";
-
-interface Friend {
-	id: string;
-	name: string;
-	timezone: string;
-	timezoneDisplay: string;
-	customLocation?: string;
-	addedAt: Date;
-}
+import { searchTimezones } from "../timezones";
+import type { Friend, TimezoneData } from "../types";
 
 interface FriendModalProps {
 	showModal: boolean;
@@ -96,8 +88,8 @@ export function FriendModal({
 							? "modal-content-exit-desktop"
 							: "modal-content-exit"
 						: isDesktop
-						? "modal-content-enter-desktop"
-						: "modal-content-enter"
+							? "modal-content-enter-desktop"
+							: "modal-content-enter"
 				}`}
 				onClick={(e) => e.stopPropagation()}
 			>
@@ -162,9 +154,7 @@ export function FriendModal({
 												setShowTimezoneDropdown(false);
 											}}
 										>
-											<div className='font-medium'>
-												{tz.displayName}
-											</div>
+											<div className='font-medium'>{tz.displayName}</div>
 											{tz.searchTerms.length > 0 && (
 												<div className='text-xs text-gray-500 mt-1'>
 													{tz.searchTerms.slice(0, 3).join(", ")}
