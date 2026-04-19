@@ -6,7 +6,7 @@
 
 ### Plan and research before coding
 
-For any non-trivial feature, the user wants planning artifacts written *before* a single file is edited. The pattern on this project:
+For any non-trivial feature, the user wants planning artifacts written _before_ a single file is edited. The pattern on this project:
 
 1. Architecture snapshot of current state
 2. Known-issues / tech-debt audit
@@ -20,7 +20,7 @@ If the user says **"documentation and research only for now"** or **"go nuts"**,
 
 When a decision is needed, present it inline in this shape:
 
-> *Recommend: X. Because Y. Rules out / tradeoff: Z.*
+> _Recommend: X. Because Y. Rules out / tradeoff: Z._
 
 The user will override if they disagree; otherwise they accept the package. On the v2 pre-flight, six decisions were resolved this way in one reply (desktop layout, dark mode, bundle budget, offline-strict, Vitest, analytics) with a single "your defaults are great." A blank six-question survey would have been friction.
 
@@ -40,7 +40,7 @@ These are the principles behind the pre-flight decisions in `PROGRESS.md`. When 
 
 The design identity is the single most important thing that separates v2 from v1. "Whimsical" means hand-crafted, with personality — custom display type, illustrative touches, spring-physics micro-interactions, optional mascot, textural backgrounds. "Not AI-slop" means: if a choice looks like it could have come from a stock design system or a Tailwind UI template, it's wrong.
 
-Rule of thumb: *one* whimsical element per screen carries the tone; three compete and tip into twee.
+Rule of thumb: _one_ whimsical element per screen carries the tone; three compete and tip into twee.
 
 ### Dark-first
 
@@ -56,7 +56,7 @@ Everything persists in `localStorage`. No cloud sync, no analytics in v2. Preser
 
 ### Bundle budget: ≤250 KB gzipped for first paint
 
-Forces correct architecture — the globe and city DB *must* be lazy-loaded, never in the initial route. If a library doesn't fit the budget, find a smaller one or lazy-load it.
+Forces correct architecture — the globe and city DB _must_ be lazy-loaded, never in the initial route. If a library doesn't fit the budget, find a smaller one or lazy-load it.
 
 ### Phased `v2` branch, not trunk-based with flags
 

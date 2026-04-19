@@ -3,6 +3,7 @@
 > How we propose to actually build v2. Sequenced by dependency, not priority. Each phase is a logical checkpoint — a branch + PR worth of work. None of this is committed until the user signs off on a phase.
 >
 > Companion docs:
+>
 > - `ARCHITECTURE.md` — v1 state of the codebase
 > - `KNOWN_ISSUES.md` — bugs + tech debt that v2 should clean up
 > - `V2_ROADMAP.md` — feature ideas and research
@@ -15,7 +16,7 @@
 3. **Keep v1 behavior reachable** during the transition. A feature flag or route switch lets us compare v1 vs v2 while building.
 4. **Respect the PWA posture.** Offline-first, no required network, bundle budget matters.
 5. **Design before code** for the two visual features (whimsy, globe). A Figma mock beats three coding attempts.
-6. **Accessibility and reduced-motion** get considered *in* each phase, not as a cleanup pass.
+6. **Accessibility and reduced-motion** get considered _in_ each phase, not as a cleanup pass.
 
 ## Branching / release strategy
 
@@ -97,7 +98,7 @@ These unblock the plan. Ask before starting Phase 1:
 - Debounce at 80 ms, cap results at 20.
 - Highlight matched substrings in results.
 
-**Exit criteria:** query any of: *Dhaka, Reykjavik, Ushuaia, Male, Apia, St John's* and get the right answer in one keystroke, ranked by population.
+**Exit criteria:** query any of: _Dhaka, Reykjavik, Ushuaia, Male, Apia, St John's_ and get the right answer in one keystroke, ranked by population.
 
 **Rough effort:** 2 sessions.
 
@@ -177,6 +178,7 @@ These unblock the plan. Ask before starting Phase 1:
 ### Phase 6 — Polish + remaining roadmap wins
 
 Pick from `V2_ROADMAP.md` based on what survived playtesting:
+
 - Pin / favorite friends
 - Reverse preview ("if I start a call at 4pm, what time is it for them?")
 - Working hours per friend
@@ -208,15 +210,15 @@ Pick from `V2_ROADMAP.md` based on what survived playtesting:
 
 ## Rough effort estimate
 
-| Phase | Effort (sessions) | Risk |
-|-------|-------------------|------|
-| 0     | 1                 | low |
-| 1     | 1–2               | low |
+| Phase | Effort (sessions) | Risk                  |
+| ----- | ----------------- | --------------------- |
+| 0     | 1                 | low                   |
+| 1     | 1–2               | low                   |
 | 2     | 2                 | medium (fuzzy tuning) |
-| 3     | 2                 | low (pure visual) |
-| 4     | 3+ (design-gated) | medium |
-| 5     | 3+ (spike first)  | high |
-| 6     | 1–3               | low |
-| 7     | 0.5               | low |
+| 3     | 2                 | low (pure visual)     |
+| 4     | 3+ (design-gated) | medium                |
+| 5     | 3+ (spike first)  | high                  |
+| 6     | 1–3               | low                   |
+| 7     | 0.5               | low                   |
 
 "Session" = a focused working block, not a calendar day.

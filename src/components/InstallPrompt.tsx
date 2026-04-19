@@ -28,15 +28,11 @@ export function InstallPrompt() {
 
 		// Check if this is iOS Safari
 		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-		const isSafari = /^((?!chrome|android).)*safari/i.test(
-			navigator.userAgent
-		);
+		const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
 		if (isIOS && isSafari) {
 			// For iOS Safari, show prompt immediately since there's no beforeinstallprompt
-			const dismissed = localStorage.getItem(
-				"time-together-install-dismissed"
-			);
+			const dismissed = localStorage.getItem("time-together-install-dismissed");
 			if (
 				!dismissed ||
 				Date.now() - parseInt(dismissed) > 24 * 60 * 60 * 1000
@@ -60,10 +56,7 @@ export function InstallPrompt() {
 			setDeferredPrompt(null);
 		};
 
-		window.addEventListener(
-			"beforeinstallprompt",
-			handleBeforeInstallPrompt
-		);
+		window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 		window.addEventListener("appinstalled", handleAppInstalled);
 
 		// Development fallback - show prompt after 3 seconds if no event fired
@@ -83,10 +76,7 @@ export function InstallPrompt() {
 					"beforeinstallprompt",
 					handleBeforeInstallPrompt
 				);
-				window.removeEventListener(
-					"appinstalled",
-					handleAppInstalled
-				);
+				window.removeEventListener("appinstalled", handleAppInstalled);
 			};
 		}
 
@@ -97,15 +87,13 @@ export function InstallPrompt() {
 			);
 			window.removeEventListener("appinstalled", handleAppInstalled);
 		};
-	// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	const handleInstallClick = async () => {
 		// Check if this is iOS Safari
 		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-		const isSafari = /^((?!chrome|android).)*safari/i.test(
-			navigator.userAgent
-		);
+		const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
 		if (isIOS && isSafari) {
 			// Show iOS-specific instructions
@@ -147,9 +135,7 @@ export function InstallPrompt() {
 
 	// Don't show if installed or dismissed recently
 	useEffect(() => {
-		const dismissed = localStorage.getItem(
-			"time-together-install-dismissed"
-		);
+		const dismissed = localStorage.getItem("time-together-install-dismissed");
 		if (dismissed) {
 			const dismissedTime = parseInt(dismissed);
 			const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -165,9 +151,7 @@ export function InstallPrompt() {
 
 	// Check if this is iOS Safari for different messaging
 	const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-	const isSafari = /^((?!chrome|android).)*safari/i.test(
-		navigator.userAgent
-	);
+	const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
 	return (
 		<div className='fixed bottom-0 left-0 right-0 z-50 p-4 animate-slide-up'>
@@ -191,9 +175,7 @@ export function InstallPrompt() {
 									onClick={handleInstallClick}
 									className='flex-1 bg-sky-600 text-white py-3 px-4 rounded-2xl text-sm font-medium native-button shadow-lg shadow-sky-600/25'
 								>
-									{isIOS && isSafari
-										? "Show Instructions"
-										: "Install App"}
+									{isIOS && isSafari ? "Show Instructions" : "Install App"}
 								</button>
 								<button
 									onClick={handleDismiss}

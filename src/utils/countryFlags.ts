@@ -199,8 +199,6 @@ export function getCountryFlag(country: string): string {
 import { TIMEZONE_DATA } from "../timezones";
 
 export const getCountryForTimezone = (timezoneId: string): string => {
-	const timezoneData = TIMEZONE_DATA.find(
-		(tz) => tz.id === timezoneId
-	);
+	const timezoneData = TIMEZONE_DATA.find((tz) => tz.id === timezoneId);
 	return timezoneData?.country || "Unknown";
 };

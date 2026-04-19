@@ -54,7 +54,7 @@ index.html                  # PWA meta tags, apple-touch-icon links
 vite.config.ts              # VitePWA config — manifest is defined here (NOT in public/manifest.json)
 ```
 
-**Note on `public/manifest.json` vs `vite.config.ts`**: both define a web app manifest. The VitePWA plugin generates one from `vite.config.ts` at build time; the static `public/manifest.json` is a holdover and may drift (e.g., v1 `vite.config.ts` ships only android icons + `ios/180.png`, while `public/manifest.json` lists many more sizes). `index.html` links `/manifest.json` explicitly, so the *static* file is what browsers actually fetch — but `vite-plugin-pwa` may also inject its own `<link>`. Consolidate in v2.
+**Note on `public/manifest.json` vs `vite.config.ts`**: both define a web app manifest. The VitePWA plugin generates one from `vite.config.ts` at build time; the static `public/manifest.json` is a holdover and may drift (e.g., v1 `vite.config.ts` ships only android icons + `ios/180.png`, while `public/manifest.json` lists many more sizes). `index.html` links `/manifest.json` explicitly, so the _static_ file is what browsers actually fetch — but `vite-plugin-pwa` may also inject its own `<link>`. Consolidate in v2.
 
 ## Data model
 
@@ -62,25 +62,25 @@ Defined (duplicated) across `App.tsx`, `Home.tsx`, `storage.ts`, `FriendModal.ts
 
 ```ts
 interface Friend {
-  id: string;                // Date.now().toString()
-  name: string;
-  timezone: string;          // IANA ID, e.g. "America/New_York"
-  timezoneDisplay: string;   // e.g. "New York, NY"
-  customLocation?: string;   // Overrides timezoneDisplay in the list
-  addedAt: Date;
+	id: string; // Date.now().toString()
+	name: string;
+	timezone: string; // IANA ID, e.g. "America/New_York"
+	timezoneDisplay: string; // e.g. "New York, NY"
+	customLocation?: string; // Overrides timezoneDisplay in the list
+	addedAt: Date;
 }
 
 interface Settings {
-  is24HourFormat: boolean;   // Only setting
+	is24HourFormat: boolean; // Only setting
 }
 
 interface TimezoneData {
-  id: string;                // IANA ID — NOT unique across TIMEZONE_DATA (see below)
-  city: string;
-  region: string;            // State / province / country subdivision
-  country: string;           // Country name OR 2-letter code — inconsistent
-  searchTerms: string[];
-  displayName: string;       // e.g. "Tokyo, Japan"
+	id: string; // IANA ID — NOT unique across TIMEZONE_DATA (see below)
+	city: string;
+	region: string; // State / province / country subdivision
+	country: string; // Country name OR 2-letter code — inconsistent
+	searchTerms: string[];
+	displayName: string; // e.g. "Tokyo, Japan"
 }
 ```
 
@@ -95,6 +95,7 @@ interface TimezoneData {
 Backward-compat in `loadFriends`: if `timezoneDisplay` is missing, falls back to `f.timezone.replace('_', ' ')`. Dates are rehydrated via `new Date(f.addedAt)`.
 
 Other `localStorage` keys scattered across components (not through `storage.ts`):
+
 - `time-together-install-dismissed` (InstallPrompt — 24h cooldown)
 - `time-together-orientation-dismissed` (OrientationPrompt — 1h cooldown)
 
