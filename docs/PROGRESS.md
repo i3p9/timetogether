@@ -1,0 +1,189 @@
+# v2 Progress Log
+
+> Living doc. Update after every work session. Phases map 1:1 to `IMPLEMENTATION.md`.
+
+## At a glance
+
+- **Current phase:** Planning complete — ready to cut `v2` branch and start Phase 0
+- **Branch:** not yet cut — still on `main`
+- **Last updated:** 2026-04-19
+- **Next action:** cut `v2` branch, start Phase 0 (foundation cleanup).
+
+## Phase tracker
+
+Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — skipped
+
+| Phase | Name                          | Status | Notes |
+|-------|-------------------------------|--------|-------|
+| 0     | Foundation cleanup            | ☐      | — |
+| 1     | Data layer rebuild            | ☐      | Depends on dataset pick |
+| 2     | Better search                 | ☐      | — |
+| 3     | Time-of-day visualization     | ☐      | — |
+| 4     | Whimsical redesign            | ☐      | Design-gated |
+| 5     | 3D globe hero                 | ☐      | Spike first |
+| 6     | Polish + roadmap wins         | ☐      | — |
+| 7     | Ship                          | ☐      | — |
+
+## Pre-flight decisions
+
+All six resolved 2026-04-19.
+
+| # | Question | Decision | Decided on |
+|---|----------|----------|------------|
+| 1 | Mobile-only or add a real desktop layout? | Mobile-first, but remove the 480px `#root` cap — let the layout breathe up to ~900px on desktop so the globe has room. Full responsive redesign out of scope. | 2026-04-19 |
+| 2 | Dark mode — required / optional / deferred? | Dark-first. Light mode can come later as an option. Phase 3 palette + Phase 4 typography are chosen against a dark base. | 2026-04-19 |
+| 3 | Bundle budget target for first paint? | ≤250 KB gzipped initial route. Globe + city DB must be lazy-loaded. | 2026-04-19 |
+| 4 | Offline-strict or online-allowed (for geocoding)? | Offline-strict. `@vvo/tzdb` + GeoNames `cities15000` only; no Nominatim / Google Places. | 2026-04-19 |
+| 5 | Add Vitest now, or later? | Add in Phase 0 with a low bar — three baseline tests: offset math, day/night boundaries, storage round-trip. No coverage chase. | 2026-04-19 |
+| 6 | Analytics — any, or none? | None for v2. Stays consistent with the local-only posture. Revisit post-ship if needed. | 2026-04-19 |
+
+## Decision log
+
+Append each meaningful decision as a new row — includes scoping decisions, library picks, design calls, and scope cuts. Don't edit old rows; add a new one noting the change.
+
+| Date | Decision | Rationale | Alternatives considered |
+|------|----------|-----------|-------------------------|
+| 2026-04-19 | Use a phased `v2` branch, not a rewrite on `main` | Keeps v1 shippable while v2 matures | Trunk-based with feature flags (rejected: too much flag plumbing for a 2-route app) |
+| 2026-04-19 | Desktop: keep mobile-first, but drop the 480px cap up to ~900px | Globe deserves real estate on wide screens; cheap win for demos | Full responsive desktop redesign (rejected: scope blow-up) |
+| 2026-04-19 | Dark mode is the primary theme; light is a future add-on | Dotted globe + whimsical typography read better on dark; avoids a second color pass | Light-first, or theme toggle from day one (both rejected: forces palette rework) |
+| 2026-04-19 | Initial-route bundle budget: ≤250 KB gzipped | Forces correct lazy-loading architecture for globe + city DB | 350 KB (too lax), 150 KB (too tight for React + router baseline) |
+| 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries | Hybrid with Nominatim fallback (rejected: network dependency, rate limits) |
+| 2026-04-19 | Vitest in Phase 0, capped at three baseline tests | Protects the offset-math fix from regressing; no coverage theater | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill) |
+| 2026-04-19 | No analytics in v2 | Matches local-only / offline-strict posture | Plausible / Umami now (deferred — can bolt on post-ship) |
+
+## Per-phase notes
+
+### Phase 0 — Foundation cleanup
+Status: ☐ not started
+
+- [ ] Extract shared types to `src/types.ts`
+- [ ] Fix offset rounding (half/quarter-hour)
+- [ ] Fix edit-friend pre-select
+- [ ] Delete dead code (`SettingsPanel.tsx`, unused props)
+- [ ] De-dupe `getCountryForTimezone`
+- [ ] Consolidate manifests
+- [ ] Add `ErrorBoundary`
+- [ ] `crypto.randomUUID()` for friend ids
+- [ ] Prettier + EditorConfig
+- [ ] Vitest + baseline tests
+- [ ] GitHub Actions CI
+
+Notes:
+- —
+
+### Phase 1 — Data layer rebuild
+Status: ☐ not started
+
+- [ ] Pick `@vvo/tzdb` version, verify all v1 IANA ids still resolve
+- [ ] New `src/data/timezones.ts`
+- [ ] New `src/data/cities.ts` (GeoNames slice, lazy)
+- [ ] Compat shim for `searchTimezones()`
+- [ ] Retire `src/generateTimezones.ts` + `docs/latest.json`
+- [ ] Migration test for existing stored friends
+
+Notes:
+- —
+
+### Phase 2 — Better search
+Status: ☐ not started
+
+- [ ] Fuzzy engine pick (tentatively `uFuzzy`)
+- [ ] Lazy-load search index on modal open
+- [ ] New result row layout (flag + city + IANA + offset + local time)
+- [ ] Recents
+- [ ] "Use my current location"
+- [ ] "Use browser timezone" shortcut
+- [ ] Keyboard nav
+- [ ] Substring highlight
+- [ ] Debounce + cap
+
+Notes:
+- —
+
+### Phase 3 — Time-of-day visualization
+Status: ☐ not started
+
+- [ ] `src/utils/skyColor.ts` with Oklch interpolation
+- [ ] Gradient card background via CSS custom props
+- [ ] `<SolarArc />` SVG component
+- [ ] 1-min refresh + 2s crossfade
+- [ ] `prefers-reduced-motion` handling
+- [ ] Text contrast pass
+- [ ] "Flat colors" toggle in Settings
+
+Notes:
+- —
+
+### Phase 4 — Whimsical redesign
+Status: ☐ not started
+
+**Design deliverables (must precede code):**
+- [ ] Mood board
+- [ ] Font choices (display + body)
+- [ ] Hero card mock at 3 times of day
+- [ ] Empty-state illustration
+- [ ] Mascot decision
+- [ ] Micro-interaction spec
+
+**Implementation:**
+- [ ] `framer-motion` integration
+- [ ] `Reorder.Group` list
+- [ ] Custom SVG icons on cards
+- [ ] Typography overhaul
+- [ ] Replace `alert()` with in-app sheet
+- [ ] Empty state
+
+Notes:
+- —
+
+### Phase 5 — 3D globe hero
+Status: ☐ not started
+
+- [ ] Library spike (timeboxed 1 session: `cobe` first, `react-globe.gl` fallback)
+- [ ] Subsolar-point calculation utility
+- [ ] Lazy-loaded globe route/section
+- [ ] Shrink `TimeDisplay` header
+- [ ] Marker component (position + color)
+- [ ] Tap marker → friend detail
+- [ ] Idle auto-rotate
+- [ ] `webglcontextlost` handling
+- [ ] List/globe segmented control for a11y
+- [ ] Keyboard nav across markers
+
+Notes:
+- —
+
+### Phase 6 — Polish + roadmap wins
+Status: ☐ not started
+
+Pick from `V2_ROADMAP.md` — list will be finalized after Phase 5 playtest:
+- [ ] —
+
+Notes:
+- —
+
+### Phase 7 — Ship
+Status: ☐ not started
+
+- [ ] Version bump
+- [ ] Merge `v2` → `main`
+- [ ] Tag `v2.0.0`
+- [ ] Rewrite `README.md`
+- [ ] Refresh `ARCHITECTURE.md` for v2
+- [ ] Close out this log
+
+Notes:
+- —
+
+## Open questions / blockers
+
+Things that need a human answer before they unblock work. Convert to "Decision log" entries once resolved.
+
+- Design-gated Phase 4: do we hire a designer, DIY, or lean heavily on pre-made illustration packs?
+- Globe library pick — needs the Phase 5 spike before committing.
+
+## Lessons / retro notes
+
+One-liners captured during the work. Useful to feed back into later phases or a future v3 plan.
+
+- —
