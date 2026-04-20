@@ -7,7 +7,7 @@
 - **Current phase:** Phase 4 complete — ready to start Phase 5 (3D globe hero, spike-gated)
 - **Branch:** `v2`
 - **Last updated:** 2026-04-20
-- **Next action:** manual browser smoke of Phase 4 (typography read, add/remove spring, drag-to-reorder gesture, empty state, install instructions sheet on iOS Safari). Then tag `v2.0.0-alpha.4` and start Phase 5 with a one-session `cobe` spike before committing to a globe library.
+- **Next action:** start Phase 5 with a one-session `cobe` spike (3 markers + drag-to-rotate + subsolar alignment) before committing to a globe library. Phase 4 smoke passed and tagged `v2.0.0-alpha.4` on 2026-04-20.
 
 ## Phase tracker
 
