@@ -21,14 +21,26 @@ class TimeTogetherStorage {
 			const saved = localStorage.getItem(this.friendsKey);
 			if (saved) {
 				const parsed = JSON.parse(saved) as Array<
-					Omit<Friend, "addedAt"> & { addedAt: string }
+					Omit<Friend, "addedAt" | "order"> & {
+						addedAt: string;
+						order?: number;
+					}
 				>;
-				return parsed.map((f) => ({
+				const hydrated = parsed.map((f) => ({
 					...f,
 					addedAt: new Date(f.addedAt),
-					// Backward compatibility: if no timezoneDisplay, use timezone ID
 					timezoneDisplay: f.timezoneDisplay || f.timezone.replace("_", " "),
+					order: f.order,
 				}));
+				// Backfill `order` for legacy payloads — alphabetical so the first
+				// load matches v1 behavior, then user drag takes over.
+				if (hydrated.some((f) => typeof f.order !== "number")) {
+					const sorted = [...hydrated].sort((a, b) =>
+						a.name.localeCompare(b.name)
+					);
+					sorted.forEach((f, i) => (f.order = i));
+				}
+				return hydrated as Friend[];
 			}
 		} catch (error) {
 			console.error("Failed to load friends from localStorage:", error);

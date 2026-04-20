@@ -15,6 +15,7 @@ describe("storage round-trip", () => {
 				timezone: "Asia/Tokyo",
 				timezoneDisplay: "Tokyo, Japan",
 				addedAt: new Date("2026-01-15T10:00:00Z"),
+				order: 0,
 			},
 		];
 		storage.saveFriends(friends);
@@ -23,6 +24,7 @@ describe("storage round-trip", () => {
 		expect(loaded[0].name).toBe("Akira");
 		expect(loaded[0].addedAt).toBeInstanceOf(Date);
 		expect(loaded[0].addedAt.toISOString()).toBe("2026-01-15T10:00:00.000Z");
+		expect(loaded[0].order).toBe(0);
 	});
 
 	it("back-fills missing timezoneDisplay from timezone id", () => {
@@ -40,6 +42,66 @@ describe("storage round-trip", () => {
 		);
 		const loaded = storage.loadFriends();
 		expect(loaded[0].timezoneDisplay).toBe("America/New York");
+	});
+
+	it("back-fills missing `order` alphabetically for legacy payloads", () => {
+		// Pre-step-3 payload has no `order` field. Migration should assign
+		// sequential order matching the v1 alphabetical sort, so the first
+		// post-upgrade render is identical to v1.
+		localStorage.setItem(
+			"time-together-friends",
+			JSON.stringify([
+				{
+					id: "c",
+					name: "Charlie",
+					timezone: "Asia/Tokyo",
+					timezoneDisplay: "Tokyo",
+					addedAt: new Date().toISOString(),
+				},
+				{
+					id: "a",
+					name: "Alice",
+					timezone: "Europe/London",
+					timezoneDisplay: "London",
+					addedAt: new Date().toISOString(),
+				},
+				{
+					id: "b",
+					name: "Bob",
+					timezone: "America/New_York",
+					timezoneDisplay: "New York",
+					addedAt: new Date().toISOString(),
+				},
+			])
+		);
+		const loaded = storage.loadFriends();
+		const byId = Object.fromEntries(loaded.map((f) => [f.id, f.order]));
+		expect(byId).toEqual({ a: 0, b: 1, c: 2 });
+	});
+
+	it("preserves explicit `order` on round-trip (no clobber)", () => {
+		const friends: Friend[] = [
+			{
+				id: "1",
+				name: "Bob",
+				timezone: "Europe/London",
+				timezoneDisplay: "London",
+				addedAt: new Date(),
+				order: 5,
+			},
+			{
+				id: "2",
+				name: "Alice",
+				timezone: "Asia/Tokyo",
+				timezoneDisplay: "Tokyo",
+				addedAt: new Date(),
+				order: 2,
+			},
+		];
+		storage.saveFriends(friends);
+		const loaded = storage.loadFriends();
+		expect(loaded.find((f) => f.id === "1")!.order).toBe(5);
+		expect(loaded.find((f) => f.id === "2")!.order).toBe(2);
 	});
 
 	it("round-trips settings", () => {

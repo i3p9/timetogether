@@ -156,6 +156,7 @@ export function HomePage({ settings }: HomePageProps) {
 				)
 			);
 		} else {
+			const maxOrder = friends.reduce((m, f) => Math.max(m, f.order), -1);
 			const newFriend: Friend = {
 				id: crypto.randomUUID(),
 				name: friendName.trim(),
@@ -163,6 +164,7 @@ export function HomePage({ settings }: HomePageProps) {
 				timezoneDisplay: selectedTimezone.displayName,
 				customLocation: customLocation.trim() || undefined,
 				addedAt: new Date(),
+				order: maxOrder + 1,
 			};
 			setFriends([...friends, newFriend]);
 		}
@@ -172,6 +174,12 @@ export function HomePage({ settings }: HomePageProps) {
 
 	const deleteFriend = (id: string) => {
 		setFriends(friends.filter((f) => f.id !== id));
+	};
+
+	// Drag reorder callback — Reorder.Group hands us the new sequence;
+	// we re-stamp `order` to match so the next load preserves it.
+	const reorderFriends = (next: Friend[]) => {
+		setFriends(next.map((f, i) => ({ ...f, order: i })));
 	};
 
 	const handleSettingsToggle = () => {
@@ -196,6 +204,7 @@ export function HomePage({ settings }: HomePageProps) {
 				onEditFriend={openModal}
 				onDeleteFriend={deleteFriend}
 				onAddFriend={() => openModal()}
+				onReorderFriends={reorderFriends}
 			/>
 
 			<FriendModal

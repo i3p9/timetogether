@@ -137,7 +137,8 @@ body {
 
 .friend-card-meta,
 .friend-card-date,
-.friend-card-tod {
+.friend-card-tod,
+.friend-card-handle {
 	color: var(--card-ink-soft);
 }
 

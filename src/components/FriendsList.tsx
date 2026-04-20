@@ -1,8 +1,75 @@
-import { Plus, EggOff } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
+import { AnimatePresence, Reorder, useDragControls } from "framer-motion";
 import { ContextMenu } from "./ContextMenu";
+import { EmptySky } from "./EmptySky";
 import { FriendCard } from "./FriendCard";
 import type { Friend } from "../types";
+
+const cardSpring = {
+	type: "spring" as const,
+	stiffness: 380,
+	damping: 30,
+	mass: 0.8,
+};
+
+interface DraggableFriendItemProps {
+	friend: Friend;
+	currentTime: Date;
+	formatTime: (
+		date: Date,
+		timezone: string,
+		is24Hour?: boolean
+	) => Array<string>;
+	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
+	skyGradient: boolean;
+	longPressActive: boolean;
+	longPressProps: Record<string, unknown>;
+}
+
+function DraggableFriendItem({
+	friend,
+	currentTime,
+	formatTime,
+	getTimeOfDay,
+	skyGradient,
+	longPressActive,
+	longPressProps,
+}: DraggableFriendItemProps) {
+	const dragControls = useDragControls();
+	return (
+		<Reorder.Item
+			value={friend}
+			dragListener={false}
+			dragControls={dragControls}
+			initial={{ opacity: 0, scale: 0.92, y: -8 }}
+			animate={{ opacity: 1, scale: 1, y: 0 }}
+			exit={{
+				opacity: 0,
+				scale: 0.85,
+				transition: { duration: 0.18, ease: "easeIn" },
+			}}
+			transition={cardSpring}
+			whileDrag={{ scale: 1.03, zIndex: 10 }}
+		>
+			<FriendCard
+				friend={friend}
+				currentTime={currentTime}
+				formatTime={formatTime}
+				getTimeOfDay={getTimeOfDay}
+				skyGradient={skyGradient}
+				longPressActive={longPressActive}
+				longPressProps={longPressProps}
+				dragHandleProps={{
+					onPointerDown: (e: React.PointerEvent) => {
+						e.stopPropagation();
+						dragControls.start(e);
+					},
+				}}
+			/>
+		</Reorder.Item>
+	);
+}
 
 interface FriendsListProps {
 	friends: Friend[];
@@ -17,6 +84,7 @@ interface FriendsListProps {
 	onEditFriend: (friend: Friend) => void;
 	onDeleteFriend: (id: string) => void;
 	onAddFriend: () => void;
+	onReorderFriends: (next: Friend[]) => void;
 }
 
 export function FriendsList({
@@ -28,10 +96,9 @@ export function FriendsList({
 	onEditFriend,
 	onDeleteFriend,
 	onAddFriend,
+	onReorderFriends,
 }: FriendsListProps) {
-	const sortedFriends = [...friends].sort((a, b) =>
-		a.name.localeCompare(b.name)
-	);
+	const sortedFriends = [...friends].sort((a, b) => a.order - b.order);
 
 	const [contextMenu, setContextMenu] = useState<{
 		friend: Friend;
@@ -111,15 +178,13 @@ export function FriendsList({
 				<div className='py-4'>
 					{sortedFriends.length === 0 ? (
 						<div className='flex-1 flex flex-col items-center justify-center h-full min-h-[300px] text-center px-6'>
-							<div className='w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6'>
-								<EggOff size={32} className='text-gray-400' />
-							</div>
-							<h3 className='text-xl font-semibold text-gray-800 mb-2'>
-								No timezones added yet
+							<EmptySky size={140} className='text-sky-700 mb-4' />
+							<h3 className='font-display text-2xl font-medium tracking-tight text-gray-800 mb-2'>
+								Nobody on the clock yet
 							</h3>
 							<p className='text-gray-500 mb-8 max-w-sm'>
-								Add friends, family, or colleagues to track their time zones and
-								stay connected across the globe.
+								Add a friend, partner, or coworker — their local time will live
+								here.
 							</p>
 							<button
 								onClick={onAddFriend}
@@ -129,20 +194,27 @@ export function FriendsList({
 							</button>
 						</div>
 					) : (
-						sortedFriends.map((friend, index) => (
-							<div key={friend.id}>
-								<FriendCard
-									friend={friend}
-									currentTime={currentTime}
-									formatTime={formatTime}
-									getTimeOfDay={getTimeOfDay}
-									skyGradient={skyGradient}
-									longPressActive={longPressActive === friend.id}
-									longPressProps={createLongPressHandlers(friend)}
-								/>
-								{index < sortedFriends.length - 1 && <div className='h-3' />}
-							</div>
-						))
+						<Reorder.Group
+							axis='y'
+							values={sortedFriends}
+							onReorder={onReorderFriends}
+							className='flex flex-col gap-3'
+						>
+							<AnimatePresence initial={false}>
+								{sortedFriends.map((friend) => (
+									<DraggableFriendItem
+										key={friend.id}
+										friend={friend}
+										currentTime={currentTime}
+										formatTime={formatTime}
+										getTimeOfDay={getTimeOfDay}
+										skyGradient={skyGradient}
+										longPressActive={longPressActive === friend.id}
+										longPressProps={createLongPressHandlers(friend)}
+									/>
+								))}
+							</AnimatePresence>
+						</Reorder.Group>
 					)}
 				</div>
 			</div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import PWABadge from "./PWABadge.tsx";
 import { storage } from "./storage";
 import { HomePage } from "./pages/Home";
@@ -25,22 +26,24 @@ function App() {
 
 	return (
 		<ErrorBoundary>
-			<Router>
-				<Routes>
-					<Route path='/' element={<HomePage settings={settings} />} />
-					<Route
-						path='/settings'
-						element={
-							<SettingsPage
-								settings={settings}
-								onSettingsChange={setSettings}
-							/>
-						}
-					/>
-				</Routes>
-				<PWABadge />
-				<OrientationPrompt />
-			</Router>
+			<MotionConfig reducedMotion='user'>
+				<Router>
+					<Routes>
+						<Route path='/' element={<HomePage settings={settings} />} />
+						<Route
+							path='/settings'
+							element={
+								<SettingsPage
+									settings={settings}
+									onSettingsChange={setSettings}
+								/>
+							}
+						/>
+					</Routes>
+					<PWABadge />
+					<OrientationPrompt />
+				</Router>
+			</MotionConfig>
 		</ErrorBoundary>
 	);
 }

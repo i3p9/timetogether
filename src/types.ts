@@ -5,6 +5,7 @@ export interface Friend {
 	timezoneDisplay: string;
 	customLocation?: string;
 	addedAt: Date;
+	order: number;
 }
 
 export interface Settings {

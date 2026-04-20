@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties } from "react";
 import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
 import { formatOffset, getRelativeOffsetMinutes } from "../utils/offset";
 import { getSkyColors } from "../utils/skyColor";
+import { DragGrip } from "./DragGrip";
 import { SkyDecor } from "./SkyDecor";
 import type { Friend } from "../types";
 
@@ -17,6 +18,9 @@ interface FriendCardProps {
 	skyGradient: boolean;
 	longPressActive: boolean;
 	longPressProps: Record<string, unknown>;
+	dragHandleProps?: {
+		onPointerDown: (e: React.PointerEvent) => void;
+	};
 }
 
 const LEGACY_COLOR_MAP: Record<string, string> = {
@@ -35,6 +39,7 @@ export function FriendCard({
 	skyGradient,
 	longPressActive,
 	longPressProps,
+	dragHandleProps,
 }: FriendCardProps) {
 	const [time, ampm] = formatTime(currentTime, friend.timezone);
 	const [timeOfDay, legacyColor] = getTimeOfDay(currentTime, friend.timezone);
@@ -82,7 +87,7 @@ export function FriendCard({
 
 			<div className='friend-card-body relative flex items-center justify-between gap-3'>
 				<div className='flex-1 min-w-0'>
-					<h3 className='friend-card-name text-xl font-medium m-0 truncate'>
+					<h3 className='friend-card-name font-display text-2xl font-medium tracking-tight m-0 truncate'>
 						{friend.name}
 					</h3>
 					<div className='friend-card-meta flex items-center gap-1 text-sm mb-1'>
@@ -101,7 +106,7 @@ export function FriendCard({
 				</div>
 
 				<div className='text-right flex flex-col items-end gap-1 shrink-0'>
-					<span className='friend-card-time text-2xl font-mono font-semibold'>
+					<span className='friend-card-time font-display text-3xl font-medium tabular-nums tracking-tight leading-none'>
 						{time}
 						<span className='ml-1 text-sm font-normal opacity-80'>
 							{ampm ?? null}
@@ -111,6 +116,19 @@ export function FriendCard({
 						{relativeDay[0]} <span className='text-xs'>{relativeDay[1]}</span>
 					</span>
 				</div>
+
+				{dragHandleProps && (
+					<button
+						type='button'
+						aria-label={`Reorder ${friend.name}`}
+						className='friend-card-handle -mr-1 p-1 touch-none cursor-grab active:cursor-grabbing opacity-40 hover:opacity-80 transition-opacity'
+						onPointerDown={dragHandleProps.onPointerDown}
+						onMouseDown={(e) => e.stopPropagation()}
+						onTouchStart={(e) => e.stopPropagation()}
+					>
+						<DragGrip size={18} />
+					</button>
+				)}
 			</div>
 		</div>
 	);
