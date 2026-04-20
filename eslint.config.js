@@ -9,8 +9,7 @@ export default tseslint.config(
 		ignores: [
 			"dist",
 			"dev-dist",
-			"src/timezones.ts",
-			"src/generateTimezones.ts",
+			"src/data/timezone-records.generated.ts",
 			"test-search.js",
 			"test-storage.js",
 		],
