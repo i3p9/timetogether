@@ -1,7 +1,4 @@
-import {
-	getSearchableTimezones,
-	getTimezoneRecord,
-} from "../data/timezones";
+import { getSearchableTimezones, getTimezoneRecord } from "../data/timezones";
 import { loadCities } from "../data/cities";
 import type { TimezoneRecord } from "../data/types";
 
@@ -18,9 +15,7 @@ export function haversineKm(
 	const dLon = toRad(lon2 - lon1);
 	const a =
 		Math.sin(dLat / 2) ** 2 +
-		Math.cos(toRad(lat1)) *
-			Math.cos(toRad(lat2)) *
-			Math.sin(dLon / 2) ** 2;
+		Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
 	return 2 * R_KM * Math.asin(Math.sqrt(a));
 }
 

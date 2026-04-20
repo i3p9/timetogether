@@ -1,8 +1,5 @@
 import type { TimezoneRecord } from "../data/types";
-import {
-	getSearchableTimezones,
-	getTimezoneRecord,
-} from "../data/timezones";
+import { getSearchableTimezones, getTimezoneRecord } from "../data/timezones";
 import { loadCities } from "../data/cities";
 
 export interface SearchResult {

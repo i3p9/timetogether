@@ -4,10 +4,10 @@
 
 ## At a glance
 
-- **Current phase:** Phase 1 complete — ready to start Phase 2 (better search)
+- **Current phase:** Phase 2 complete — ready to start Phase 3 (time-of-day visualization)
 - **Branch:** `v2`
 - **Last updated:** 2026-04-19
-- **Next action:** tag `v2.0.0-alpha.1`, start Phase 2 (uFuzzy + lazy search module).
+- **Next action:** tag `v2.0.0-alpha.2`, start Phase 3 (`skyColor.ts` + gradient card background + `<SolarArc />`).
 
 ## Phase tracker
 
@@ -17,7 +17,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — ski
 | ----- | ------------------------- | ------ | -------------- |
 | 0     | Foundation cleanup        | ☑      | Merged on `v2` |
 | 1     | Data layer rebuild        | ☑      | Merged on `v2` |
-| 2     | Better search             | ☐      | —              |
+| 2     | Better search             | ☑      | Merged on `v2` |
 | 3     | Time-of-day visualization | ☐      | —              |
 | 4     | Whimsical redesign        | ☐      | Design-gated   |
 | 5     | 3D globe hero             | ☐      | Spike first    |
@@ -41,17 +41,20 @@ All six resolved 2026-04-19.
 
 Append each meaningful decision as a new row — includes scoping decisions, library picks, design calls, and scope cuts. Don't edit old rows; add a new one noting the change.
 
-| Date       | Decision                                                                                      | Rationale                                                                                                                                                                                                                                                 | Alternatives considered                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-04-19 | Use a phased `v2` branch, not a rewrite on `main`                                             | Keeps v1 shippable while v2 matures                                                                                                                                                                                                                       | Trunk-based with feature flags (rejected: too much flag plumbing for a 2-route app)                                             |
-| 2026-04-19 | Desktop: keep mobile-first, but drop the 480px cap up to ~900px                               | Globe deserves real estate on wide screens; cheap win for demos                                                                                                                                                                                           | Full responsive desktop redesign (rejected: scope blow-up)                                                                      |
-| 2026-04-19 | Dark mode is the primary theme; light is a future add-on                                      | Dotted globe + whimsical typography read better on dark; avoids a second color pass                                                                                                                                                                       | Light-first, or theme toggle from day one (both rejected: forces palette rework)                                                |
-| 2026-04-19 | Initial-route bundle budget: ≤250 KB gzipped                                                  | Forces correct lazy-loading architecture for globe + city DB                                                                                                                                                                                              | 350 KB (too lax), 150 KB (too tight for React + router baseline)                                                                |
-| 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs                              | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries                                                                                                                                                                        | Hybrid with Nominatim fallback (rejected: network dependency, rate limits)                                                      |
-| 2026-04-19 | Vitest in Phase 0, capped at three baseline tests                                             | Protects the offset-math fix from regressing; no coverage theater                                                                                                                                                                                         | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill)                             |
-| 2026-04-19 | No analytics in v2                                                                            | Matches local-only / offline-strict posture                                                                                                                                                                                                               | Plausible / Umami now (deferred — can bolt on post-ship)                                                                        |
-| 2026-04-19 | Cities dataset: `city-timezones` (7.3K GeoNames-derived, MIT), not raw GeoNames `cities15000` | Already-packaged, no build pipeline, covers all the pre-flight test cases (Dhaka/Reykjavik/Ushuaia/Male/Apia/St John's). Preserves offline-strict posture.                                                                                                | Download `cities15000.zip` at build time (rejected: CI fragility + extra pipeline); `all-the-cities` 6.4 MB (rejected: too big) |
-| 2026-04-19 | Emit one `TimezoneRecord` per IANA id, not per canonical @vvo/tzdb zone                       | @vvo/tzdb `group` collapses zones by current offset (e.g. groups `Atlantic/Reykjavik` with `Africa/Abidjan`). A user whose friend was saved as `Atlantic/Reykjavik` must still resolve to Reykjavík, Iceland — not Abidjan. Per-id records preserve this. | Single canonical record + alias map (rejected: can't accurately label aliases with their own city/country)                      |
+| Date       | Decision                                                                                       | Rationale                                                                                                                                                                                                                                                 | Alternatives considered                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-04-19 | Use a phased `v2` branch, not a rewrite on `main`                                              | Keeps v1 shippable while v2 matures                                                                                                                                                                                                                       | Trunk-based with feature flags (rejected: too much flag plumbing for a 2-route app)                                             |
+| 2026-04-19 | Desktop: keep mobile-first, but drop the 480px cap up to ~900px                                | Globe deserves real estate on wide screens; cheap win for demos                                                                                                                                                                                           | Full responsive desktop redesign (rejected: scope blow-up)                                                                      |
+| 2026-04-19 | Dark mode is the primary theme; light is a future add-on                                       | Dotted globe + whimsical typography read better on dark; avoids a second color pass                                                                                                                                                                       | Light-first, or theme toggle from day one (both rejected: forces palette rework)                                                |
+| 2026-04-19 | Initial-route bundle budget: ≤250 KB gzipped                                                   | Forces correct lazy-loading architecture for globe + city DB                                                                                                                                                                                              | 350 KB (too lax), 150 KB (too tight for React + router baseline)                                                                |
+| 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs                               | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries                                                                                                                                                                        | Hybrid with Nominatim fallback (rejected: network dependency, rate limits)                                                      |
+| 2026-04-19 | Vitest in Phase 0, capped at three baseline tests                                              | Protects the offset-math fix from regressing; no coverage theater                                                                                                                                                                                         | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill)                             |
+| 2026-04-19 | No analytics in v2                                                                             | Matches local-only / offline-strict posture                                                                                                                                                                                                               | Plausible / Umami now (deferred — can bolt on post-ship)                                                                        |
+| 2026-04-19 | Cities dataset: `city-timezones` (7.3K GeoNames-derived, MIT), not raw GeoNames `cities15000`  | Already-packaged, no build pipeline, covers all the pre-flight test cases (Dhaka/Reykjavik/Ushuaia/Male/Apia/St John's). Preserves offline-strict posture.                                                                                                | Download `cities15000.zip` at build time (rejected: CI fragility + extra pipeline); `all-the-cities` 6.4 MB (rejected: too big) |
+| 2026-04-19 | Emit one `TimezoneRecord` per IANA id, not per canonical @vvo/tzdb zone                        | @vvo/tzdb `group` collapses zones by current offset (e.g. groups `Atlantic/Reykjavik` with `Africa/Abidjan`). A user whose friend was saved as `Atlantic/Reykjavik` must still resolve to Reykjavík, Iceland — not Abidjan. Per-id records preserve this. | Single canonical record + alias map (rejected: can't accurately label aliases with their own city/country)                      |
+| 2026-04-19 | Fuzzy engine: `@leeoniya/ufuzzy` 1.0                                                           | 8.7 KB minified (4 KB gzipped), fast enough for a ~7.8K-entry unified haystack, built-in `latinize` covers diacritics. Single-char typo tolerance via `intraMode:1`. Permits ranging into a haystack and clipping to the displayed label.                 | `fuse.js` (4× larger, more features we don't need), `flexsearch` (still heavier, no highlight ranges out of the box)            |
+| 2026-04-19 | Geolocation → timezone via haversine over existing lat/lon, not `tz-lookup`                    | We already ship lat/lon on every TimezoneRecord + city. Haversine costs nothing extra; `tz-lookup` adds ~1 MB for polygon lookups. Trade-off: slight accuracy loss near coastlines/enclaves, which is fine for a "pick my city" UX.                       | `tz-lookup` bundled (rejected: size), geocoding API (rejected: violates offline-strict)                                         |
+| 2026-04-19 | Dedupe at data layer via `getSearchableTimezones()`, preferring canonical > Region/City > rest | Shared between search and geo so neither can surface legacy aliases (`Iceland`, `GB`, `Asia/Dacca`). Safer than the ad-hoc per-module filtering it replaced.                                                                                              | Filter only in search (rejected: geo lookups would still return `Iceland` for Reykjavik coords)                                 |
 
 ## Per-phase notes
 
@@ -95,21 +98,25 @@ Notes:
 
 ### Phase 2 — Better search
 
-Status: ☐ not started
+Status: ☑ complete (2026-04-19)
 
-- [ ] Fuzzy engine pick (tentatively `uFuzzy`)
-- [ ] Lazy-load search index on modal open
-- [ ] New result row layout (flag + city + IANA + offset + local time)
-- [ ] Recents
-- [ ] "Use my current location"
-- [ ] "Use browser timezone" shortcut
-- [ ] Keyboard nav
-- [ ] Substring highlight
-- [ ] Debounce + cap
+- [x] Fuzzy engine pick — `@leeoniya/ufuzzy` 1.0
+- [x] Lazy-load search index on modal open — `createSearch()` dynamic-imports uFuzzy + `cityMap.json`
+- [x] New result row layout — flag + highlighted city + country + IANA id + GMT offset + live local time
+- [x] Recents — top 5 MRU IANA ids in `localStorage`, shown on empty-query dropdown
+- [x] "Use my current location" — geolocation + haversine across TimezoneRecord + cities; offline-strict
+- [x] "Use browser timezone" shortcut — `Intl.DateTimeFormat().resolvedOptions().timeZone`
+- [x] Keyboard nav — ↑/↓/Enter/Esc, active row scroll-into-view
+- [x] Substring highlight — uFuzzy ranges clipped to label
+- [x] Debounce + cap — 80 ms, 20 results
 
 Notes:
 
-- —
+- Initial-route bundle: 113 KB gzipped (was 110 KB). Lazy chunks: `uFuzzy` 4 KB, `cityMap` 256 KB — pulled on first modal open, then SW-cached.
+- Test coverage: 43 tests (added 18 in Phase 2 — search quality, geolocation → IANA, recents round-trip).
+- Search index is a unified haystack over `getSearchableTimezones()` ∪ cities, deduped on output by IANA id. City-level matches (e.g. "Chittagong") still resolve back to the canonical `TimezoneRecord`.
+- `Home.tsx` + `FriendModal.tsx` state now hold `TimezoneRecord` directly. The v1 `TimezoneData` shim stays in place for now (not imported by any runtime path — only by its own migration test) and can be retired in Phase 6.
+- Geolocation errors (denied, offline, nonsense coords) show inline on the quick-action button; no blocking alerts.
 
 ### Phase 3 — Time-of-day visualization
 

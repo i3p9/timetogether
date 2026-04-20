@@ -2,11 +2,7 @@ import { useState, useEffect, useRef, Fragment } from "react";
 import { X, MapPin, Monitor, Clock } from "lucide-react";
 import type { Friend } from "../types";
 import type { TimezoneRecord } from "../data/types";
-import {
-	createSearch,
-	type SearchEngine,
-	type SearchResult,
-} from "../search";
+import { createSearch, type SearchEngine, type SearchResult } from "../search";
 import { getTimezoneRecord } from "../data/timezones";
 import { findNearestTimezone, getCurrentPosition } from "../utils/geo";
 import { getCountryFlag } from "../utils/countryFlags";
