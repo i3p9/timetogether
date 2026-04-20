@@ -31,7 +31,7 @@ export function TimeDisplay({
 			</button>
 			<div className='text-center w-full'>
 				<h1 className='text-lg font-normal mb-4 opacity-90'>Your Time</h1>
-				<div className='text-6xl md:text-7xl font-semibold mb-4 font-mono'>
+				<div className='font-display text-6xl md:text-7xl font-medium mb-4 tabular-nums tracking-tight leading-none'>
 					{time}
 					<span className='ml-2 text-4xl md:text-5xl'>
 						{ampm ? ampm : null}

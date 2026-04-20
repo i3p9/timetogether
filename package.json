@@ -14,9 +14,12 @@
 		"preview": "vite preview"
 	},
 	"dependencies": {
+		"@fontsource-variable/fraunces": "^5.2.9",
+		"@fontsource-variable/inter": "^5.2.8",
 		"@leeoniya/ufuzzy": "^1.0.19",
 		"@vvo/tzdb": "^6.198.0",
 		"city-timezones": "^1.3.3",
+		"framer-motion": "^12.38.0",
 		"lucide-react": "^0.542.0",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",

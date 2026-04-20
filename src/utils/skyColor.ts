@@ -178,7 +178,8 @@ function oklchToHex([L, C, h]: Oklch): string {
 
 	const r = 4.0767416621 * lCube - 3.3077115913 * mCube + 0.2309699292 * sCube;
 	const g = -1.2684380046 * lCube + 2.6097574011 * mCube - 0.3413193965 * sCube;
-	const bLin = -0.0041960863 * lCube - 0.7034186147 * mCube + 1.707614701 * sCube;
+	const bLin =
+		-0.0041960863 * lCube - 0.7034186147 * mCube + 1.707614701 * sCube;
 
 	return "#" + [r, g, bLin].map(linearToSrgbHex).join("");
 }
