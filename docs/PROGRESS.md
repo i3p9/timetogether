@@ -4,10 +4,10 @@
 
 ## At a glance
 
-- **Current phase:** Phase 2 complete — ready to start Phase 3 (time-of-day visualization)
+- **Current phase:** Phase 3 complete — ready to start Phase 4 (whimsical redesign, design-gated)
 - **Branch:** `v2`
-- **Last updated:** 2026-04-19
-- **Next action:** tag `v2.0.0-alpha.2`, start Phase 3 (`skyColor.ts` + gradient card background + `<SolarArc />`).
+- **Last updated:** 2026-04-20
+- **Next action:** manual browser smoke-test the card gradient + decor across dawn/day/sunset/night timezones, tag `v2.0.0-alpha.3`, then begin Phase 4 design work.
 
 ## Phase tracker
 
@@ -18,7 +18,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — ski
 | 0     | Foundation cleanup        | ☑      | Merged on `v2` |
 | 1     | Data layer rebuild        | ☑      | Merged on `v2` |
 | 2     | Better search             | ☑      | Merged on `v2` |
-| 3     | Time-of-day visualization | ☐      | —              |
+| 3     | Time-of-day visualization | ☑      | Merged on `v2` |
 | 4     | Whimsical redesign        | ☐      | Design-gated   |
 | 5     | 3D globe hero             | ☐      | Spike first    |
 | 6     | Polish + roadmap wins     | ☐      | —              |
@@ -55,6 +55,11 @@ Append each meaningful decision as a new row — includes scoping decisions, lib
 | 2026-04-19 | Fuzzy engine: `@leeoniya/ufuzzy` 1.0                                                           | 8.7 KB minified (4 KB gzipped), fast enough for a ~7.8K-entry unified haystack, built-in `latinize` covers diacritics. Single-char typo tolerance via `intraMode:1`. Permits ranging into a haystack and clipping to the displayed label.                 | `fuse.js` (4× larger, more features we don't need), `flexsearch` (still heavier, no highlight ranges out of the box)            |
 | 2026-04-19 | Geolocation → timezone via haversine over existing lat/lon, not `tz-lookup`                    | We already ship lat/lon on every TimezoneRecord + city. Haversine costs nothing extra; `tz-lookup` adds ~1 MB for polygon lookups. Trade-off: slight accuracy loss near coastlines/enclaves, which is fine for a "pick my city" UX.                       | `tz-lookup` bundled (rejected: size), geocoding API (rejected: violates offline-strict)                                         |
 | 2026-04-19 | Dedupe at data layer via `getSearchableTimezones()`, preferring canonical > Region/City > rest | Shared between search and geo so neither can surface legacy aliases (`Iceland`, `GB`, `Asia/Dacca`). Safer than the ad-hoc per-module filtering it replaced.                                                                                              | Filter only in search (rejected: geo lookups would still return `Iceland` for Reykjavik coords)                                 |
+| 2026-04-20 | Hand-rolled OKLCH→sRGB conversion in `skyColor.ts`; no `culori` dependency | A 9-anchor sky palette needs only circular-hue lerp + one matrix multiply. Culori tree-shaken is still ~10 KB gzipped; the inline version is ~60 LoC and adds <1 KB. Offline-strict posture unchanged. | Add `culori/fn` subpath import (rejected: size, one more dep for ~40 lines of math) |
+| 2026-04-20 | SkyDecor overlay (clouds / moon / stars) layered above the gradient | User ask during Phase 3: "can we have clouds and realistic ones like moon/stars for night time stuff?" Inline SVG paths, hour-bucketed scene picker, all bundled. One scene per card keeps whimsy restrained. | Skip decorative layer (rejected: gradient alone reads generic); Lottie animations (rejected: bundle cost, out of scope for Phase 3) |
+| 2026-04-20 | Replace Sun/Moon lucide icons on the card with `<SolarArc />` | The arc encodes day/night *and* sun-position-through-the-day in one glyph; the binary icon was strictly less information. Adaptive ink via `data-dark` keeps it legible on all sky states. | Keep both (rejected: crowds the card), emoji-of-the-hour 🌅☀️🌙 (rejected: reads too cartoony against hand-drawn decor) |
+| 2026-04-20 | Gradient recompute gated to minute precision via `useMemo(minuteKey)` | Per-second re-render of the time text is free, but recomputing and re-applying gradient CSS vars 60× a minute wastes work and jitters the `background` transition. Minute ticks + 2s CSS crossfade read as continuous motion. | Recompute per tick (rejected: jittery transition); recompute per hour only (rejected: visible stepped jumps at hour boundaries) |
+| 2026-04-20 | "Sky colors" toggle (default on) rather than a "Flat colors" negated toggle | Positive-phrased setting reads better in the UI (`Sky colors: on`) and matches the default state. Same behavior under the hood. | Label the control "Flat colors" per `IMPLEMENTATION.md` (rejected: double-negative in the off state) |
 
 ## Per-phase notes
 
@@ -120,19 +125,24 @@ Notes:
 
 ### Phase 3 — Time-of-day visualization
 
-Status: ☐ not started
+Status: ☑ complete (2026-04-20)
 
-- [ ] `src/utils/skyColor.ts` with Oklch interpolation
-- [ ] Gradient card background via CSS custom props
-- [ ] `<SolarArc />` SVG component
-- [ ] 1-min refresh + 2s crossfade
-- [ ] `prefers-reduced-motion` handling
-- [ ] Text contrast pass
-- [ ] "Flat colors" toggle in Settings
+- [x] `src/utils/skyColor.ts` with OKLCH interpolation — 9 anchor palette, shortest-arc hue lerp, hand-rolled OKLCH→sRGB (no `culori` dep)
+- [x] Gradient card background via `--sky-top` / `--sky-bottom` custom props on `.friend-card-sky`
+- [x] `<SolarArc />` SVG — sundial arc with sun/moon marker, replaces the Sun/Moon lucide icons on the card
+- [x] `<SkyDecor />` SVG overlay — hour-bucketed clouds / moon / stars scenes (user-requested addition during Phase 3)
+- [x] Minute-gated refresh via `useMemo(minuteKey)` + 2s CSS `background` / `color` crossfade
+- [x] `prefers-reduced-motion` disables the crossfade; gradient still renders, just without the fade
+- [x] Adaptive text contrast via `data-dark` attribute on the card — light ink when sky lightness < 0.5, dark ink otherwise
+- [x] "Sky colors" toggle in Settings (positive phrasing; default on). Flat mode falls back to the v1 glass card
 
 Notes:
 
-- —
+- Initial-route bundle: 115.55 KB gzipped (was 113 KB). +2.5 KB for skyColor + SolarArc + SkyDecor + FriendCard split + CSS.
+- Test coverage: 49 tests (added 6 in Phase 3 — 5 sky-color smoke tests + 1 settings migration test).
+- Extracted card render out of `FriendsList` into `src/components/FriendCard.tsx`. List now handles sort + long-press; card handles time formatting, sky color, decor, and contrast.
+- `Settings` type gained `skyGradient: boolean`. `storage.loadSettings()` merges stored payloads over `DEFAULT_SETTINGS` so legacy saves without the key still hydrate cleanly.
+- Known not-covered in this phase: headless render of the card to screenshot its gradient (would need jsdom + canvas); deferred to manual browser smoke test.
 
 ### Phase 4 — Whimsical redesign
 
