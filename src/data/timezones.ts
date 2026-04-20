@@ -24,3 +24,29 @@ export function getCanonicalTimezones(): readonly TimezoneRecord[] {
 	}
 	return out;
 }
+
+/**
+ * One record per distinct (city, country) pair. Collapses true-alias records
+ * (Asia/Dacca, America/Fort_Wayne, Iceland, GB) onto the preferred id while
+ * keeping "by-grouping" aliases like Atlantic/Reykjavik whose city/country
+ * differ from their canonical.
+ *
+ * Preference order on collision: canonical id > Region/City-form id > rest.
+ */
+let searchableCache: readonly TimezoneRecord[] | null = null;
+export function getSearchableTimezones(): readonly TimezoneRecord[] {
+	if (searchableCache) return searchableCache;
+	const rank = (r: TimezoneRecord): number => {
+		if (r.id === r.canonicalId) return 0;
+		if (r.id.includes("/")) return 1;
+		return 2;
+	};
+	const best = new Map<string, TimezoneRecord>();
+	for (const r of TIMEZONE_RECORDS) {
+		const key = `${r.city.toLowerCase()}::${r.country.toLowerCase()}`;
+		const existing = best.get(key);
+		if (!existing || rank(r) < rank(existing)) best.set(key, r);
+	}
+	searchableCache = [...best.values()];
+	return searchableCache;
+}

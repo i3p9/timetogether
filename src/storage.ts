@@ -1,9 +1,12 @@
 // Simple localStorage utility for TimeTogether
 import type { Friend, Settings } from "./types";
 
+const RECENTS_CAP = 5;
+
 class TimeTogetherStorage {
 	private friendsKey = "time-together-friends";
 	private settingsKey = "time-together-settings";
+	private recentsKey = "time-together-recent-timezones";
 
 	saveFriends(friends: Friend[]): void {
 		try {
@@ -53,10 +56,35 @@ class TimeTogetherStorage {
 		return { is24HourFormat: false };
 	}
 
+	loadRecentTimezones(): string[] {
+		try {
+			const saved = localStorage.getItem(this.recentsKey);
+			if (saved) {
+				const parsed = JSON.parse(saved);
+				if (Array.isArray(parsed))
+					return parsed.filter((x): x is string => typeof x === "string");
+			}
+		} catch (error) {
+			console.error("Failed to load recents from localStorage:", error);
+		}
+		return [];
+	}
+
+	pushRecentTimezone(id: string): void {
+		try {
+			const existing = this.loadRecentTimezones().filter((x) => x !== id);
+			const next = [id, ...existing].slice(0, RECENTS_CAP);
+			localStorage.setItem(this.recentsKey, JSON.stringify(next));
+		} catch (error) {
+			console.error("Failed to save recent timezone:", error);
+		}
+	}
+
 	clearAll(): void {
 		try {
 			localStorage.removeItem(this.friendsKey);
 			localStorage.removeItem(this.settingsKey);
+			localStorage.removeItem(this.recentsKey);
 		} catch (error) {
 			console.error("Failed to clear localStorage:", error);
 		}

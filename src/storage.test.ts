@@ -50,4 +50,27 @@ describe("storage round-trip", () => {
 	it("returns default settings when none stored", () => {
 		expect(storage.loadSettings()).toEqual({ is24HourFormat: false });
 	});
+
+	it("recents: MRU order, dedupes, capped at 5", () => {
+		storage.pushRecentTimezone("Asia/Tokyo");
+		storage.pushRecentTimezone("Europe/London");
+		storage.pushRecentTimezone("Asia/Tokyo"); // re-pick
+		storage.pushRecentTimezone("America/New_York");
+		storage.pushRecentTimezone("Asia/Dhaka");
+		storage.pushRecentTimezone("Europe/Paris");
+		storage.pushRecentTimezone("Australia/Sydney"); // 6th push, drops last
+
+		const recents = storage.loadRecentTimezones();
+		expect(recents).toEqual([
+			"Australia/Sydney",
+			"Europe/Paris",
+			"Asia/Dhaka",
+			"America/New_York",
+			"Asia/Tokyo",
+		]);
+	});
+
+	it("recents: returns [] when none stored", () => {
+		expect(storage.loadRecentTimezones()).toEqual([]);
+	});
 });

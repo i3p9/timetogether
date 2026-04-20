@@ -1,5 +1,8 @@
 import type { TimezoneRecord } from "../data/types";
-import { TIMEZONE_RECORDS, getTimezoneRecord } from "../data/timezones";
+import {
+	getSearchableTimezones,
+	getTimezoneRecord,
+} from "../data/timezones";
 import { loadCities } from "../data/cities";
 
 export interface SearchResult {
@@ -40,24 +43,7 @@ async function build(): Promise<SearchEngine> {
 
 	const entries: Entry[] = [];
 
-	// Drop alias records that duplicate their canonical's (city, country) — e.g.
-	// `Asia/Dacca` and `America/Fort_Wayne` add nothing searchable over their
-	// canonicals. Aliases with independent identity (Atlantic/Reykjavik under
-	// canonical Africa/Abidjan) have distinct (city, country) and stay.
-	const canonicalByCityCountry = new Map<string, string>();
-	for (const r of TIMEZONE_RECORDS) {
-		if (r.id !== r.canonicalId) continue;
-		canonicalByCityCountry.set(
-			`${r.city.toLowerCase()}::${r.country.toLowerCase()}`,
-			r.id
-		);
-	}
-	const searchable = TIMEZONE_RECORDS.filter((r) => {
-		if (r.id === r.canonicalId) return true;
-		const key = `${r.city.toLowerCase()}::${r.country.toLowerCase()}`;
-		return canonicalByCityCountry.get(key) !== r.canonicalId;
-	});
-	for (const r of searchable) {
+	for (const r of getSearchableTimezones()) {
 		const parts = [
 			r.city,
 			r.country,
@@ -114,16 +100,7 @@ async function build(): Promise<SearchEngine> {
 	return {
 		query(needle, limit = 20) {
 			const trimmed = needle.trim();
-			if (!trimmed) {
-				// Empty query: surface the tz entries ordered by population of canonical city.
-				// Use rawOffsetInMinutes as a stable fallback ordering.
-				return TIMEZONE_RECORDS.slice(0, limit).map((record) => ({
-					record,
-					label: record.city,
-					ranges: [],
-					score: 0,
-				}));
-			}
+			if (!trimmed) return [];
 
 			const latin = uFuzzy.latinize(trimmed);
 			const [idxs, rawInfo, rawOrder] = uf.search(haystack, latin, 1);
