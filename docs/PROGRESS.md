@@ -4,10 +4,10 @@
 
 ## At a glance
 
-- **Current phase:** Phase 0 complete — ready to start Phase 1 (data layer rebuild)
+- **Current phase:** Phase 1 complete — ready to start Phase 2 (better search)
 - **Branch:** `v2`
 - **Last updated:** 2026-04-19
-- **Next action:** tag `v2.0.0-alpha.0`, start Phase 1 (`@vvo/tzdb` + GeoNames `cities15000`).
+- **Next action:** tag `v2.0.0-alpha.1`, start Phase 2 (uFuzzy + lazy search module).
 
 ## Phase tracker
 
@@ -16,7 +16,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — ski
 | Phase | Name                      | Status | Notes                   |
 | ----- | ------------------------- | ------ | ----------------------- |
 | 0     | Foundation cleanup        | ☑      | Merged on `v2`          |
-| 1     | Data layer rebuild        | ☐      | Depends on dataset pick |
+| 1     | Data layer rebuild        | ☑      | Merged on `v2`          |
 | 2     | Better search             | ☐      | —                       |
 | 3     | Time-of-day visualization | ☐      | —                       |
 | 4     | Whimsical redesign        | ☐      | Design-gated            |
@@ -50,6 +50,8 @@ Append each meaningful decision as a new row — includes scoping decisions, lib
 | 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries  | Hybrid with Nominatim fallback (rejected: network dependency, rate limits)                          |
 | 2026-04-19 | Vitest in Phase 0, capped at three baseline tests                | Protects the offset-math fix from regressing; no coverage theater                   | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill) |
 | 2026-04-19 | No analytics in v2                                               | Matches local-only / offline-strict posture                                         | Plausible / Umami now (deferred — can bolt on post-ship)                                            |
+| 2026-04-19 | Cities dataset: `city-timezones` (7.3K GeoNames-derived, MIT), not raw GeoNames `cities15000` | Already-packaged, no build pipeline, covers all the pre-flight test cases (Dhaka/Reykjavik/Ushuaia/Male/Apia/St John's). Preserves offline-strict posture. | Download `cities15000.zip` at build time (rejected: CI fragility + extra pipeline); `all-the-cities` 6.4 MB (rejected: too big) |
+| 2026-04-19 | Emit one `TimezoneRecord` per IANA id, not per canonical @vvo/tzdb zone | @vvo/tzdb `group` collapses zones by current offset (e.g. groups `Atlantic/Reykjavik` with `Africa/Abidjan`). A user whose friend was saved as `Atlantic/Reykjavik` must still resolve to Reykjavík, Iceland — not Abidjan. Per-id records preserve this. | Single canonical record + alias map (rejected: can't accurately label aliases with their own city/country) |
 
 ## Per-phase notes
 
@@ -76,18 +78,20 @@ Notes:
 
 ### Phase 1 — Data layer rebuild
 
-Status: ☐ not started
+Status: ☑ complete (2026-04-19)
 
-- [ ] Pick `@vvo/tzdb` version, verify all v1 IANA ids still resolve
-- [ ] New `src/data/timezones.ts`
-- [ ] New `src/data/cities.ts` (GeoNames slice, lazy)
-- [ ] Compat shim for `searchTimezones()`
-- [ ] Retire `src/generateTimezones.ts` + `docs/latest.json`
-- [ ] Migration test for existing stored friends
+- [x] Pick `@vvo/tzdb` 6.198.0 — all 334 v1 IANA ids resolve via `rawTimeZones[].group`
+- [x] New `src/data/timezones.ts` with `TimezoneRecord` (id + canonicalId + city + country + countryCode + lat + lon + alternativeName + mainCities + displayName + rawOffsetInMinutes)
+- [x] New `src/data/cities.ts` — `loadCities()` lazy-imports `city-timezones/data/cityMap.json`
+- [x] Compat shim at `src/timezones.ts` preserves v1 `TIMEZONE_DATA` / `searchTimezones` / `getUniqueTimezones` on top of the new layer; diacritics-folded search
+- [x] Deleted `src/generateTimezones.ts` + `docs/latest.json`
+- [x] Migration tests — `src/data/migration.test.ts` covers v1-payload load and the `Atlantic/Reykjavik` regression
 
 Notes:
 
-- —
+- Build-time generator at `scripts/build-tz-data.mjs` emits `src/data/timezone-records.generated.ts` (553 records) from `@vvo/tzdb` + `city-timezones`. Zones absent from `city-timezones` fall back to a hand-picked coord table in the script (~70 small territories + legacy aliases).
+- Initial-route bundle: 110 KB gzipped (was ~105 KB). `city-timezones` tree-shaken — lazy import chunks out only when Phase 2 calls `loadCities()`.
+- Test coverage: 25 tests (added 6 in Phase 1). Critical regression covered: `Atlantic/Reykjavik` → Reykjavík, Iceland, not Abidjan.
 
 ### Phase 2 — Better search
 
