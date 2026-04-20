@@ -1,5 +1,5 @@
 // Simple localStorage utility for TimeTogether
-import type { Friend, Settings } from "./types";
+import { DEFAULT_SETTINGS, type Friend, type Settings } from "./types";
 
 const RECENTS_CAP = 5;
 
@@ -48,12 +48,12 @@ class TimeTogetherStorage {
 		try {
 			const saved = localStorage.getItem(this.settingsKey);
 			if (saved) {
-				return JSON.parse(saved);
+				return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
 			}
 		} catch (error) {
 			console.error("Failed to load settings from localStorage:", error);
 		}
-		return { is24HourFormat: false };
+		return { ...DEFAULT_SETTINGS };
 	}
 
 	loadRecentTimezones(): string[] {

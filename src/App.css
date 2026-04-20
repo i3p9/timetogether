@@ -87,11 +87,69 @@ body {
 /* Long press effect for cards */
 .long-press-active {
 	transform: scale(0.95);
-	transition: transform 0.1s ease-out;
 }
 
 .long-press-card {
-	transition: transform 0.1s ease-out;
+	transition:
+		transform 0.1s ease-out,
+		background 2s ease,
+		color 2s ease;
+}
+
+/* Friend card — sky gradient + adaptive text contrast.
+   Defaults assume a light sky; data-dark="true" flips text for dim skies
+   (pre-dawn, sunset, dusk, night). `color` transitions together with
+   `background` so the crossfade reads as one motion. */
+.friend-card {
+	--card-ink: rgba(10, 18, 32, 0.88);
+	--card-ink-soft: rgba(10, 18, 32, 0.65);
+	color: var(--card-ink);
+}
+
+.friend-card-sky {
+	background: linear-gradient(
+		180deg,
+		var(--sky-top, #cfe4ff) 0%,
+		var(--sky-mid, #b7d1ee) 55%,
+		var(--sky-bottom, #a7c7f0) 100%
+	);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.2) inset,
+		0 8px 24px -12px rgba(10, 18, 32, 0.25);
+}
+
+.friend-card-flat {
+	background: rgba(255, 255, 255, 0.85);
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+	border-color: rgba(0, 0, 0, 0.06);
+}
+
+.friend-card[data-dark="true"] {
+	--card-ink: rgba(245, 249, 255, 0.95);
+	--card-ink-soft: rgba(245, 249, 255, 0.75);
+}
+
+.friend-card-name,
+.friend-card-time {
+	color: var(--card-ink);
+}
+
+.friend-card-meta,
+.friend-card-date,
+.friend-card-tod {
+	color: var(--card-ink-soft);
+}
+
+.friend-card-body {
+	/* Sits above the decorative SVG layer. */
+	z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.long-press-card {
+		transition: transform 0.1s ease-out;
+	}
 }
 
 /* Long press context menu styling */

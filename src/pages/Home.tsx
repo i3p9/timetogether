@@ -192,6 +192,7 @@ export function HomePage({ settings }: HomePageProps) {
 				currentTime={currentTime}
 				formatTime={formatTime}
 				getTimeOfDay={getTimeOfDay}
+				skyGradient={settings.skyGradient}
 				onEditFriend={openModal}
 				onDeleteFriend={deleteFriend}
 				onAddFriend={() => openModal()}

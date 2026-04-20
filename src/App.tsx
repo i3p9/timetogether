@@ -6,11 +6,11 @@ import { HomePage } from "./pages/Home";
 import { SettingsPage } from "./pages/Settings";
 import { OrientationPrompt } from "./components/OrientationPrompt";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import type { Settings } from "./types";
+import { DEFAULT_SETTINGS, type Settings } from "./types";
 import "./App.css";
 
 function App() {
-	const [settings, setSettings] = useState<Settings>({ is24HourFormat: false });
+	const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
 	// Load settings from storage on mount
 	useEffect(() => {

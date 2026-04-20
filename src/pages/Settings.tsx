@@ -76,7 +76,7 @@ export function SettingsPage({
 						<h2 className='text-sm font-medium text-gray-500 uppercase tracking-wide mb-3 px-2'>
 							Preferences
 						</h2>
-						<div className='bg-white/95 backdrop-blur rounded-2xl border border-gray-200/50 ios-card overflow-hidden'>
+						<div className='bg-white/95 backdrop-blur rounded-2xl border border-gray-200/50 ios-card overflow-hidden divide-y divide-gray-200/60'>
 							<div className='flex items-center justify-between p-4'>
 								<div>
 									<h3 className='text-base font-medium text-black'>
@@ -103,6 +103,37 @@ export function SettingsPage({
 											settings.is24HourFormat ? "bg-sky-600" : "bg-gray-300"
 										} before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:transition-all before:rounded-full ${
 											settings.is24HourFormat ? "before:translate-x-6" : ""
+										}`}
+									></span>
+								</label>
+							</div>
+							<div className='flex items-center justify-between p-4'>
+								<div className='pr-4'>
+									<h3 className='text-base font-medium text-black'>
+										Sky colors
+									</h3>
+									<p className='text-sm text-gray-500'>
+										Tint each card with the live sky at their local time. Turn
+										off for a flat look.
+									</p>
+								</div>
+								<label className='relative inline-block w-12 h-6'>
+									<input
+										type='checkbox'
+										checked={settings.skyGradient}
+										onChange={(e) =>
+											onSettingsChange({
+												...settings,
+												skyGradient: e.target.checked,
+											})
+										}
+										className='opacity-0 w-0 h-0'
+									/>
+									<span
+										className={`absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full transition-all ${
+											settings.skyGradient ? "bg-sky-600" : "bg-gray-300"
+										} before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:transition-all before:rounded-full ${
+											settings.skyGradient ? "before:translate-x-6" : ""
 										}`}
 									></span>
 								</label>

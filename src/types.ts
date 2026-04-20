@@ -9,7 +9,13 @@ export interface Friend {
 
 export interface Settings {
 	is24HourFormat: boolean;
+	skyGradient: boolean;
 }
+
+export const DEFAULT_SETTINGS: Settings = {
+	is24HourFormat: false,
+	skyGradient: true,
+};
 
 export interface TimezoneData {
 	id: string;
