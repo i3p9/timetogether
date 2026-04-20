@@ -13,16 +13,16 @@
 
 Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — skipped
 
-| Phase | Name                      | Status | Notes                   |
-| ----- | ------------------------- | ------ | ----------------------- |
-| 0     | Foundation cleanup        | ☑      | Merged on `v2`          |
-| 1     | Data layer rebuild        | ☑      | Merged on `v2`          |
-| 2     | Better search             | ☐      | —                       |
-| 3     | Time-of-day visualization | ☐      | —                       |
-| 4     | Whimsical redesign        | ☐      | Design-gated            |
-| 5     | 3D globe hero             | ☐      | Spike first             |
-| 6     | Polish + roadmap wins     | ☐      | —                       |
-| 7     | Ship                      | ☐      | —                       |
+| Phase | Name                      | Status | Notes          |
+| ----- | ------------------------- | ------ | -------------- |
+| 0     | Foundation cleanup        | ☑      | Merged on `v2` |
+| 1     | Data layer rebuild        | ☑      | Merged on `v2` |
+| 2     | Better search             | ☐      | —              |
+| 3     | Time-of-day visualization | ☐      | —              |
+| 4     | Whimsical redesign        | ☐      | Design-gated   |
+| 5     | 3D globe hero             | ☐      | Spike first    |
+| 6     | Polish + roadmap wins     | ☐      | —              |
+| 7     | Ship                      | ☐      | —              |
 
 ## Pre-flight decisions
 
@@ -41,17 +41,17 @@ All six resolved 2026-04-19.
 
 Append each meaningful decision as a new row — includes scoping decisions, library picks, design calls, and scope cuts. Don't edit old rows; add a new one noting the change.
 
-| Date       | Decision                                                         | Rationale                                                                           | Alternatives considered                                                                             |
-| ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 2026-04-19 | Use a phased `v2` branch, not a rewrite on `main`                | Keeps v1 shippable while v2 matures                                                 | Trunk-based with feature flags (rejected: too much flag plumbing for a 2-route app)                 |
-| 2026-04-19 | Desktop: keep mobile-first, but drop the 480px cap up to ~900px  | Globe deserves real estate on wide screens; cheap win for demos                     | Full responsive desktop redesign (rejected: scope blow-up)                                          |
-| 2026-04-19 | Dark mode is the primary theme; light is a future add-on         | Dotted globe + whimsical typography read better on dark; avoids a second color pass | Light-first, or theme toggle from day one (both rejected: forces palette rework)                    |
-| 2026-04-19 | Initial-route bundle budget: ≤250 KB gzipped                     | Forces correct lazy-loading architecture for globe + city DB                        | 350 KB (too lax), 150 KB (too tight for React + router baseline)                                    |
-| 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries  | Hybrid with Nominatim fallback (rejected: network dependency, rate limits)                          |
-| 2026-04-19 | Vitest in Phase 0, capped at three baseline tests                | Protects the offset-math fix from regressing; no coverage theater                   | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill) |
-| 2026-04-19 | No analytics in v2                                               | Matches local-only / offline-strict posture                                         | Plausible / Umami now (deferred — can bolt on post-ship)                                            |
-| 2026-04-19 | Cities dataset: `city-timezones` (7.3K GeoNames-derived, MIT), not raw GeoNames `cities15000` | Already-packaged, no build pipeline, covers all the pre-flight test cases (Dhaka/Reykjavik/Ushuaia/Male/Apia/St John's). Preserves offline-strict posture. | Download `cities15000.zip` at build time (rejected: CI fragility + extra pipeline); `all-the-cities` 6.4 MB (rejected: too big) |
-| 2026-04-19 | Emit one `TimezoneRecord` per IANA id, not per canonical @vvo/tzdb zone | @vvo/tzdb `group` collapses zones by current offset (e.g. groups `Atlantic/Reykjavik` with `Africa/Abidjan`). A user whose friend was saved as `Atlantic/Reykjavik` must still resolve to Reykjavík, Iceland — not Abidjan. Per-id records preserve this. | Single canonical record + alias map (rejected: can't accurately label aliases with their own city/country) |
+| Date       | Decision                                                                                      | Rationale                                                                                                                                                                                                                                                 | Alternatives considered                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-04-19 | Use a phased `v2` branch, not a rewrite on `main`                                             | Keeps v1 shippable while v2 matures                                                                                                                                                                                                                       | Trunk-based with feature flags (rejected: too much flag plumbing for a 2-route app)                                             |
+| 2026-04-19 | Desktop: keep mobile-first, but drop the 480px cap up to ~900px                               | Globe deserves real estate on wide screens; cheap win for demos                                                                                                                                                                                           | Full responsive desktop redesign (rejected: scope blow-up)                                                                      |
+| 2026-04-19 | Dark mode is the primary theme; light is a future add-on                                      | Dotted globe + whimsical typography read better on dark; avoids a second color pass                                                                                                                                                                       | Light-first, or theme toggle from day one (both rejected: forces palette rework)                                                |
+| 2026-04-19 | Initial-route bundle budget: ≤250 KB gzipped                                                  | Forces correct lazy-loading architecture for globe + city DB                                                                                                                                                                                              | 350 KB (too lax), 150 KB (too tight for React + router baseline)                                                                |
+| 2026-04-19 | Offline-strict search — bundled datasets only, no geocoding APIs                              | Preserves PWA offline posture; `@vvo/tzdb` + GeoNames 15K covers realistic queries                                                                                                                                                                        | Hybrid with Nominatim fallback (rejected: network dependency, rate limits)                                                      |
+| 2026-04-19 | Vitest in Phase 0, capped at three baseline tests                                             | Protects the offset-math fix from regressing; no coverage theater                                                                                                                                                                                         | Defer tests to post-v2 (rejected: offset bug is easy to reintroduce); full TDD (rejected: overkill)                             |
+| 2026-04-19 | No analytics in v2                                                                            | Matches local-only / offline-strict posture                                                                                                                                                                                                               | Plausible / Umami now (deferred — can bolt on post-ship)                                                                        |
+| 2026-04-19 | Cities dataset: `city-timezones` (7.3K GeoNames-derived, MIT), not raw GeoNames `cities15000` | Already-packaged, no build pipeline, covers all the pre-flight test cases (Dhaka/Reykjavik/Ushuaia/Male/Apia/St John's). Preserves offline-strict posture.                                                                                                | Download `cities15000.zip` at build time (rejected: CI fragility + extra pipeline); `all-the-cities` 6.4 MB (rejected: too big) |
+| 2026-04-19 | Emit one `TimezoneRecord` per IANA id, not per canonical @vvo/tzdb zone                       | @vvo/tzdb `group` collapses zones by current offset (e.g. groups `Atlantic/Reykjavik` with `Africa/Abidjan`). A user whose friend was saved as `Atlantic/Reykjavik` must still resolve to Reykjavík, Iceland — not Abidjan. Per-id records preserve this. | Single canonical record + alias map (rejected: can't accurately label aliases with their own city/country)                      |
 
 ## Per-phase notes
 
