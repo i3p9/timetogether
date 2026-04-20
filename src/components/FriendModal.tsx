@@ -1,15 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { X } from "lucide-react";
-import { searchTimezones } from "../timezones";
-import type { Friend, TimezoneData } from "../types";
+import type { Friend } from "../types";
+import type { TimezoneRecord } from "../data/types";
+import {
+	createSearch,
+	type SearchEngine,
+	type SearchResult,
+} from "../search";
+import { getCountryFlag } from "../utils/countryFlags";
+import { formatOffset, getOffsetMinutes } from "../utils/offset";
 
 interface FriendModalProps {
 	showModal: boolean;
 	editingFriend: Friend | null;
 	friendName: string;
 	setFriendName: (name: string) => void;
-	selectedTimezone: TimezoneData | null;
-	setSelectedTimezone: (tz: TimezoneData | null) => void;
+	selectedTimezone: TimezoneRecord | null;
+	setSelectedTimezone: (tz: TimezoneRecord | null) => void;
 	timezoneSearch: string;
 	setTimezoneSearch: (search: string) => void;
 	customLocation: string;
@@ -19,6 +26,9 @@ interface FriendModalProps {
 	onSave: () => void;
 	onClose: () => void;
 }
+
+const DEBOUNCE_MS = 80;
+const RESULT_LIMIT = 20;
 
 export function FriendModal({
 	showModal,
@@ -39,13 +49,20 @@ export function FriendModal({
 	const [isVisible, setIsVisible] = useState(false);
 	const [isClosing, setIsClosing] = useState(false);
 
+	const [engine, setEngine] = useState<SearchEngine | null>(null);
+	const [results, setResults] = useState<SearchResult[]>([]);
+	const [activeIndex, setActiveIndex] = useState(0);
+	// Re-render every minute so result rows' local times stay fresh.
+	const [tick, setTick] = useState(0);
+	const debounceRef = useRef<number | null>(null);
+	const dropdownRef = useRef<HTMLDivElement | null>(null);
+
 	useEffect(() => {
 		if (showModal) {
 			setIsVisible(true);
 			setIsClosing(false);
 		} else if (isVisible) {
 			setIsClosing(true);
-			// Hide modal after animation completes
 			const timer = setTimeout(() => {
 				setIsVisible(false);
 				setIsClosing(false);
@@ -54,13 +71,53 @@ export function FriendModal({
 		}
 	}, [showModal, isVisible]);
 
-	if (!isVisible) return null;
+	// Lazy-load the search engine when the modal first opens.
+	useEffect(() => {
+		if (!showModal || engine) return;
+		let cancelled = false;
+		createSearch().then((e) => {
+			if (!cancelled) setEngine(e);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [showModal, engine]);
 
-	const filteredTimezones = searchTimezones(timezoneSearch);
+	// Debounced query.
+	useEffect(() => {
+		if (!engine) return;
+		if (debounceRef.current !== null) {
+			window.clearTimeout(debounceRef.current);
+		}
+		debounceRef.current = window.setTimeout(() => {
+			setResults(engine.query(timezoneSearch, RESULT_LIMIT));
+			setActiveIndex(0);
+		}, DEBOUNCE_MS);
+		return () => {
+			if (debounceRef.current !== null) {
+				window.clearTimeout(debounceRef.current);
+				debounceRef.current = null;
+			}
+		};
+	}, [engine, timezoneSearch]);
+
+	useEffect(() => {
+		if (!showTimezoneDropdown) return;
+		const interval = window.setInterval(() => setTick((t) => t + 1), 60_000);
+		return () => window.clearInterval(interval);
+	}, [showTimezoneDropdown]);
+
+	useEffect(() => {
+		const row = dropdownRef.current?.querySelector<HTMLElement>(
+			`[data-row-index="${activeIndex}"]`
+		);
+		row?.scrollIntoView({ block: "nearest" });
+	}, [activeIndex]);
+
+	if (!isVisible) return null;
 
 	const handleClose = () => {
 		setIsClosing(true);
-		// Call onClose after a brief delay to allow animation to start
 		setTimeout(() => {
 			onClose();
 		}, 50);
@@ -69,6 +126,38 @@ export function FriendModal({
 	const handleBackdropClick = (e: React.MouseEvent) => {
 		if (e.target === e.currentTarget) {
 			handleClose();
+		}
+	};
+
+	const pickResult = (result: SearchResult) => {
+		setSelectedTimezone(result.record);
+		setTimezoneSearch(result.record.displayName);
+		setShowTimezoneDropdown(false);
+	};
+
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (!showTimezoneDropdown || results.length === 0) {
+			if (e.key === "ArrowDown" && results.length > 0) {
+				setShowTimezoneDropdown(true);
+				e.preventDefault();
+			}
+			return;
+		}
+		if (e.key === "ArrowDown") {
+			setActiveIndex((i) => Math.min(i + 1, results.length - 1));
+			e.preventDefault();
+		} else if (e.key === "ArrowUp") {
+			setActiveIndex((i) => Math.max(i - 1, 0));
+			e.preventDefault();
+		} else if (e.key === "Enter") {
+			const hit = results[activeIndex];
+			if (hit) {
+				pickResult(hit);
+				e.preventDefault();
+			}
+		} else if (e.key === "Escape") {
+			setShowTimezoneDropdown(false);
+			e.preventDefault();
 		}
 	};
 
@@ -139,29 +228,35 @@ export function FriendModal({
 									setSelectedTimezone(null);
 								}}
 								onFocus={() => setShowTimezoneDropdown(true)}
+								onKeyDown={handleKeyDown}
 								placeholder='Search for timezone or city'
+								autoComplete='off'
 								className='w-full p-4 bg-gray-50/80 border border-gray-200/50 rounded-2xl text-base focus:outline-none focus:border-sky-600 focus:bg-white backdrop-blur'
 							/>
 							{showTimezoneDropdown && (
-								<div className='absolute top-full left-0 right-0 bg-white/95 backdrop-blur border border-gray-200/50 rounded-2xl mt-2 max-h-48 overflow-y-auto z-50 native-scroll shadow-lg'>
-									{filteredTimezones.slice(0, 10).map((tz, index) => (
-										<div
-											key={`${tz.id}-${index}`}
-											className='p-4 cursor-pointer border-b border-gray-100/50 hover:bg-gray-50/80 last:border-b-0 first:rounded-t-2xl last:rounded-b-2xl native-button'
-											onClick={() => {
-												setSelectedTimezone(tz);
-												setTimezoneSearch(tz.displayName);
-												setShowTimezoneDropdown(false);
-											}}
-										>
-											<div className='font-medium'>{tz.displayName}</div>
-											{tz.searchTerms.length > 0 && (
-												<div className='text-xs text-gray-500 mt-1'>
-													{tz.searchTerms.slice(0, 3).join(", ")}
-												</div>
-											)}
-										</div>
-									))}
+								<div
+									ref={dropdownRef}
+									className='absolute top-full left-0 right-0 bg-white/95 backdrop-blur border border-gray-200/50 rounded-2xl mt-2 max-h-72 overflow-y-auto z-50 native-scroll shadow-lg'
+								>
+									{engine === null ? (
+										<div className='p-4 text-sm text-gray-500'>Loading…</div>
+									) : results.length === 0 ? (
+										<div className='p-4 text-sm text-gray-500'>No matches</div>
+									) : (
+										results.map((r, i) => (
+											<ResultRow
+												key={r.record.id}
+												index={i}
+												result={r}
+												active={i === activeIndex}
+												tick={tick}
+												onPick={() => pickResult(r)}
+												onHover={() => setActiveIndex(i)}
+												isFirst={i === 0}
+												isLast={i === results.length - 1}
+											/>
+										))
+									)}
 								</div>
 							)}
 						</div>
@@ -203,5 +298,96 @@ export function FriendModal({
 				</div>
 			</div>
 		</div>
+	);
+}
+
+interface ResultRowProps {
+	index: number;
+	result: SearchResult;
+	active: boolean;
+	// Re-render signal for the local-time clock; not otherwise read.
+	tick: number;
+	onPick: () => void;
+	onHover: () => void;
+	isFirst: boolean;
+	isLast: boolean;
+}
+
+function ResultRow({
+	index,
+	result,
+	active,
+	tick,
+	onPick,
+	onHover,
+	isFirst,
+	isLast,
+}: ResultRowProps) {
+	const { record, label, ranges } = result;
+	void tick;
+	const offsetText = `GMT${formatOffset(getOffsetMinutes(record.id))}`;
+	const localTime = new Intl.DateTimeFormat("en-US", {
+		timeZone: record.id,
+		hour: "numeric",
+		minute: "2-digit",
+		hour12: true,
+	}).format(new Date());
+
+	return (
+		<div
+			data-row-index={index}
+			onClick={onPick}
+			onMouseMove={onHover}
+			className={`p-3 cursor-pointer border-b border-gray-100/50 last:border-b-0 native-button ${
+				active ? "bg-sky-50" : "hover:bg-gray-50/80"
+			} ${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""}`}
+		>
+			<div className='flex items-center gap-2'>
+				<span className='text-base leading-none'>
+					{getCountryFlag(record.countryCode || record.country)}
+				</span>
+				<span className='font-medium text-black truncate'>
+					<Highlighted text={label} ranges={ranges} />
+				</span>
+				<span className='text-xs text-gray-400 truncate'>
+					· {record.country}
+				</span>
+			</div>
+			<div className='flex items-center justify-between mt-1 text-xs text-gray-500'>
+				<span className='truncate'>{record.id}</span>
+				<span className='flex items-center gap-2 shrink-0 ml-2'>
+					<span>{offsetText}</span>
+					<span className='font-mono text-gray-700'>{localTime}</span>
+				</span>
+			</div>
+		</div>
+	);
+}
+
+function Highlighted({ text, ranges }: { text: string; ranges: number[] }) {
+	if (ranges.length === 0) return <>{text}</>;
+	const parts: React.ReactNode[] = [];
+	let cursor = 0;
+	for (let i = 0; i < ranges.length; i += 2) {
+		const start = ranges[i];
+		const end = ranges[i + 1];
+		if (start > cursor) parts.push(text.slice(cursor, start));
+		parts.push(
+			<mark
+				key={`${start}-${end}`}
+				className='bg-sky-100 text-sky-900 rounded px-0.5'
+			>
+				{text.slice(start, end)}
+			</mark>
+		);
+		cursor = end;
+	}
+	if (cursor < text.length) parts.push(text.slice(cursor));
+	return (
+		<>
+			{parts.map((p, i) => (
+				<Fragment key={i}>{p}</Fragment>
+			))}
+		</>
 	);
 }

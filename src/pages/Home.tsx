@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { storage } from "../storage";
-import { TIMEZONE_DATA } from "../timezones";
-import type { Friend, Settings, TimezoneData } from "../types";
+import { getTimezoneRecord } from "../data/timezones";
+import type { TimezoneRecord } from "../data/types";
+import type { Friend, Settings } from "../types";
 import { TimeDisplay } from "../components/TimeDisplay";
 import { FriendsList } from "../components/FriendsList";
 import { FriendModal } from "../components/FriendModal";
@@ -19,9 +20,8 @@ export function HomePage({ settings }: HomePageProps) {
 	const [showModal, setShowModal] = useState(false);
 	const [editingFriend, setEditingFriend] = useState<Friend | null>(null);
 	const [friendName, setFriendName] = useState("");
-	const [selectedTimezone, setSelectedTimezone] = useState<TimezoneData | null>(
-		null
-	);
+	const [selectedTimezone, setSelectedTimezone] =
+		useState<TimezoneRecord | null>(null);
 	const [timezoneSearch, setTimezoneSearch] = useState("");
 	const [customLocation, setCustomLocation] = useState("");
 	const [showTimezoneDropdown, setShowTimezoneDropdown] = useState(false);
@@ -115,10 +115,7 @@ export function HomePage({ settings }: HomePageProps) {
 		if (friend) {
 			setEditingFriend(friend);
 			setFriendName(friend.name);
-			const timezoneData = TIMEZONE_DATA.find(
-				(tz) => tz.id === friend.timezone
-			);
-			setSelectedTimezone(timezoneData || null);
+			setSelectedTimezone(getTimezoneRecord(friend.timezone) ?? null);
 			setTimezoneSearch(friend.timezoneDisplay || "");
 			setCustomLocation(friend.customLocation || "");
 		} else {

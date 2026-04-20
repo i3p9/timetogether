@@ -192,6 +192,16 @@ export function getCountryFlag(country: string): string {
 		}
 	}
 
+	// 2-letter ISO code fallback via regional-indicator codepoints.
+	const code = country.trim().toUpperCase();
+	if (/^[A-Z]{2}$/.test(code)) {
+		const OFFSET = 0x1f1e6 - 65;
+		return String.fromCodePoint(
+			code.charCodeAt(0) + OFFSET,
+			code.charCodeAt(1) + OFFSET
+		);
+	}
+
 	// Default to globe icon if no flag found
 	return "🌍";
 }
