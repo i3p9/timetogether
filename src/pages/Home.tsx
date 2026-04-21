@@ -4,7 +4,7 @@ import { storage } from "../storage";
 import { getTimezoneRecord } from "../data/timezones";
 import type { TimezoneRecord } from "../data/types";
 import type { Friend, Settings } from "../types";
-import { TimeDisplay } from "../components/TimeDisplay";
+import { GlobeHero } from "../components/GlobeHero";
 import { FriendsList } from "../components/FriendsList";
 import { FriendModal } from "../components/FriendModal";
 import { InstallPrompt } from "../components/InstallPrompt";
@@ -186,13 +186,25 @@ export function HomePage({ settings }: HomePageProps) {
 		navigate("/settings");
 	};
 
+	const focusFriend = (friendId: string) => {
+		const el = document.querySelector<HTMLElement>(
+			`[data-friend-id="${friendId}"]`
+		);
+		if (!el) return;
+		el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		el.classList.add("friend-card-focus");
+		window.setTimeout(() => el.classList.remove("friend-card-focus"), 1200);
+	};
+
 	return (
 		<div className='h-[100svh] md:h-[100dvh] flex flex-col font-system bg-gray-50 overflow-hidden safe-area-top safe-area-bottom'>
-			<TimeDisplay
+			<GlobeHero
+				friends={friends}
 				currentTime={currentTime}
 				formatTime={formatTime}
 				getUserTimezone={getUserTimezone}
 				onSettingsToggle={handleSettingsToggle}
+				onMarkerTap={focusFriend}
 			/>
 
 			<FriendsList

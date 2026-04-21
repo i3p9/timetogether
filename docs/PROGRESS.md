@@ -4,10 +4,10 @@
 
 ## At a glance
 
-- **Current phase:** Phase 4 complete — ready to start Phase 5 (3D globe hero, spike-gated)
+- **Current phase:** Phase 5 in progress — cobe spike landed with a forked sun-direction shader for day/night
 - **Branch:** `v2`
 - **Last updated:** 2026-04-20
-- **Next action:** start Phase 5 with a one-session `cobe` spike (3 markers + drag-to-rotate + subsolar alignment) before committing to a globe library. Phase 4 smoke passed and tagged `v2.0.0-alpha.4` on 2026-04-20.
+- **Next action:** iterate on the day/night look (warm-tint strength, night floor, terminator band) and knock out the remaining Phase 5 items — `webglcontextlost` handling, list/globe segmented control, keyboard nav.
 
 ## Phase tracker
 
@@ -20,7 +20,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ✗ blocked · — ski
 | 2     | Better search             | ☑      | Merged on `v2`             |
 | 3     | Time-of-day visualization | ☑      | Merged on `v2`             |
 | 4     | Whimsical redesign        | ☑      | All 6 steps merged on `v2` |
-| 5     | 3D globe hero             | ☐      | Spike first                |
+| 5     | 3D globe hero             | ◐      | Spike landed; iterating on day/night look |
 | 6     | Polish + roadmap wins     | ☐      | —                          |
 | 7     | Ship                      | ☐      | —                          |
 
@@ -64,6 +64,7 @@ Append each meaningful decision as a new row — includes scoping decisions, lib
 | 2026-04-20 | Display font: **Fraunces** (variable, self-hosted woff2 subset). Body font: **Inter** (self-hosted)                                         | Fraunces carries editorial whimsy without leaning twee; variable axes (SOFT, WONK, opsz) give expressive range from one file. Inter as neutral body keeps numerals legible for clock readouts. Both OFL/SIL — safe to self-host.                                                | Redaction / PP Editorial New (rejected: paid or harder to subset); Sentient (rejected: less neutral pairing); Google Fonts CDN (rejected: privacy + perf, violates offline-strict spirit) |
 | 2026-04-20 | Mascot: **deferred** — pick only if a natural opportunity emerges during build                                                              | Forcing a recurring character is the fastest path to twee. The "one whimsical element per screen" rule is already filled by sky gradients + decor (Phase 3) and editorial typography (Phase 4 step 1).                                                                          | Commit to a mascot now (rejected: pre-deciding identity work that should follow the rest of the redesign)                                                                                 |
 | 2026-04-20 | Phase 4 implementation order: typography → framer-motion add/remove → Reorder.Group → custom card SVGs → empty state → in-app install sheet | Each step is independently shippable; ordering puts the highest-aesthetic-payoff lowest-risk work first (typography) and lets later steps build on `framer-motion` once it's in. Drag-to-reorder also closes a roadmap item (pin/reorder) as a free bonus from `Reorder.Group`. | Mock everything in Figma first (rejected per design-approach decision); start with motion (rejected: typography sets the tone everything else has to harmonize with)                      |
+| 2026-04-20 | **Fork cobe's sphere shader** into `src/vendor/cobeSun.js` to add `sunDirection` + `nightColor` uniforms; camera stays on the user's home, not the subsolar point | Upstream cobe's lighting is camera-relative — orienting the camera on the subsolar point puts the full lit hemisphere in front of the camera, so there's never a visible terminator across the rendered face. Adding ~5 lines of fragment-shader math (day/night base-color blend + intensity dim + warm terminator band) gets a visible day/night split without leaving the ~20 KB cobe footprint. | Overlay a terminator shadow in SVG/canvas (rejected: fake-looking edges, extra layout math); swap to `react-globe.gl` with Blue Marble + Black Marble textures (rejected: ~500 KB bundle hit for the spike; revisit if the fork doesn't scale)                      |
 
 ## Per-phase notes
 
@@ -185,18 +186,20 @@ Notes:
 
 ### Phase 5 — 3D globe hero
 
-Status: ☐ not started
+Status: ◐ in progress
 
-- [ ] Library spike (timeboxed 1 session: `cobe` first, `react-globe.gl` fallback)
-- [ ] Subsolar-point calculation utility
-- [ ] Lazy-loaded globe route/section
-- [ ] Shrink `TimeDisplay` header
-- [ ] Marker component (position + color)
-- [ ] Tap marker → friend detail
-- [ ] Idle auto-rotate
+- [x] Library spike — `cobe` with marker labels, drag-to-rotate, idle auto-rotate
+- [x] Subsolar-point calculation utility (`src/utils/subsolar.ts`)
+- [x] Lazy-loaded globe section (`GlobeHero` suspends the `Globe` import)
+- [x] Shrink `TimeDisplay` header (now a corner clock over the globe)
+- [x] Marker component (position + color from `skyColor`; HTML labels projected from cobe's rotation)
+- [x] Tap marker → friend detail (`onMarkerTap` scrolls to card)
+- [x] Idle auto-rotate (2.5s idle threshold; resumes on pointer interaction)
+- [x] Day/night shading via a **forked cobe shader** — vendored at `src/vendor/cobeSun.js` with new `sunDirection` + `nightColor` uniforms; sphere fragment shader blends dot brightness + base color by `dot(worldNormal, sunDir)` and adds a warm atmospheric band at the terminator. Camera is centered on the user's home so the terminator is visible across the rendered face instead of hidden on the far side.
 - [ ] `webglcontextlost` handling
 - [ ] List/globe segmented control for a11y
 - [ ] Keyboard nav across markers
+- [ ] **Iterate on the day/night look** — first-pass colors are in (warm day tint `×(1.18, 1.04, 0.82)`, night floor `0.55`, terminator glow `×0.4`, `nightColor [0.14, 0.18, 0.3]`). Still wants tuning against different times of day and hardware; expect to revisit the warm tint, night brightness, and terminator band width after the rest of Phase 5 lands.
 
 Notes:
 
