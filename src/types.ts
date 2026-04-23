@@ -17,7 +17,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
 	is24HourFormat: false,
 	skyGradient: true,
-	showDayStrip: true,
+	showDayStrip: false,
 };
 
 export interface TimezoneData {

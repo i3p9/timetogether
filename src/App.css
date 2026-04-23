@@ -189,6 +189,60 @@ body {
 	);
 }
 
+/* Settings page — same deep-navy atmosphere as the globe so the two screens
+   read as one palette. Cards are translucent so the gradient bleeds through. */
+.settings-dark {
+	background: radial-gradient(
+		ellipse at 50% 0%,
+		#1b2742 0%,
+		#0b1122 55%,
+		#070914 100%
+	);
+	color: rgba(245, 249, 255, 0.95);
+}
+
+.settings-card {
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 16px;
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+/* Friend modal — same deep-navy atmosphere as the globe + settings. */
+.modal-surface {
+	background: radial-gradient(
+		ellipse at 50% 0%,
+		#1b2742 0%,
+		#0b1122 55%,
+		#070914 100%
+	);
+	color: rgba(245, 249, 255, 0.95);
+}
+
+.modal-field {
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	border-radius: 14px;
+	transition:
+		background 140ms ease,
+		border-color 140ms ease;
+}
+
+.modal-field:focus-within {
+	background: rgba(255, 255, 255, 0.08);
+	border-color: rgba(125, 211, 252, 0.45);
+}
+
+.modal-dropdown {
+	background: rgba(16, 22, 42, 0.96);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
 .globe-wrapper {
 	touch-action: none;
 }

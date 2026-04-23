@@ -20,7 +20,7 @@ export default defineConfig({
 				short_name: "TimeTogether",
 				description:
 					"Track time zones for friends, family, and colleagues worldwide",
-				theme_color: "#075985",
+				theme_color: "#0b1122",
 				background_color: "#ffffff",
 				display: "standalone",
 				orientation: "portrait",

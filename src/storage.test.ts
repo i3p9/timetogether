@@ -121,7 +121,7 @@ describe("storage round-trip", () => {
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: false,
 			skyGradient: true,
-			showDayStrip: true,
+			showDayStrip: false,
 		});
 	});
 
@@ -134,7 +134,7 @@ describe("storage round-trip", () => {
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: true,
 			skyGradient: true,
-			showDayStrip: true,
+			showDayStrip: false,
 		});
 	});
 

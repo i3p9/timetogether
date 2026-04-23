@@ -80,7 +80,7 @@ export function FriendCard({
 		<div
 			data-friend-id={friend.id}
 			data-dark={skyGradient && sky.isDark ? "true" : "false"}
-			className={`friend-card relative overflow-hidden rounded-2xl border border-white/10 p-3 pb-4 cursor-pointer select-none long-press-card ${
+			className={`friend-card relative overflow-hidden rounded-2xl border border-white/10 px-3 py-2.5 cursor-pointer select-none long-press-card ${
 				skyGradient ? "friend-card-sky" : "friend-card-flat"
 			} ${longPressActive ? "long-press-active" : ""}`}
 			style={cardStyle}

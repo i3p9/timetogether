@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
-import { AnimatePresence, Reorder, useDragControls } from "framer-motion";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
 import { ContextMenu } from "./ContextMenu";
 import { EmptySky } from "./EmptySky";
 import { FriendCard } from "./FriendCard";
@@ -26,6 +26,7 @@ interface DraggableFriendItemProps {
 	showDayStrip: boolean;
 	longPressActive: boolean;
 	longPressProps: Record<string, unknown>;
+	mountDelay: number;
 }
 
 function DraggableFriendItem({
@@ -37,6 +38,7 @@ function DraggableFriendItem({
 	showDayStrip,
 	longPressActive,
 	longPressProps,
+	mountDelay,
 }: DraggableFriendItemProps) {
 	const dragControls = useDragControls();
 	return (
@@ -51,7 +53,7 @@ function DraggableFriendItem({
 				scale: 0.85,
 				transition: { duration: 0.18, ease: "easeIn" },
 			}}
-			transition={cardSpring}
+			transition={{ ...cardSpring, delay: mountDelay }}
 			whileDrag={{ scale: 1.03, zIndex: 10 }}
 		>
 			<FriendCard
@@ -112,6 +114,14 @@ export function FriendsList({
 	} | null>(null);
 
 	const [longPressActive, setLongPressActive] = useState<string | null>(null);
+
+	// Stagger cards on the *first* mount only; subsequent adds animate normally
+	// without inherited delay.
+	const [initialMount, setInitialMount] = useState(true);
+	useEffect(() => {
+		const t = window.setTimeout(() => setInitialMount(false), 800);
+		return () => window.clearTimeout(t);
+	}, []);
 
 	const handleLongPress = (
 		friend: Friend,
@@ -178,9 +188,14 @@ export function FriendsList({
 	};
 
 	return (
-		<main className='flex-1 bg-white flex flex-col overflow-hidden'>
+		<motion.main
+			className='relative flex-1 bg-white flex flex-col overflow-hidden'
+			initial={{ opacity: 0, y: 18 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{ duration: 0.55, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+		>
 			<div className='flex-1 overflow-y-auto px-4 native-scroll'>
-				<div className='py-4'>
+				<div className='pt-2 pb-24'>
 					{sortedFriends.length === 0 ? (
 						<div className='flex-1 flex flex-col items-center justify-center h-full min-h-[300px] text-center px-6'>
 							<EmptySky size={140} className='text-sky-700 mb-4' />
@@ -203,10 +218,10 @@ export function FriendsList({
 							axis='y'
 							values={sortedFriends}
 							onReorder={onReorderFriends}
-							className='flex flex-col gap-3'
+							className='flex flex-col gap-2'
 						>
-							<AnimatePresence initial={false}>
-								{sortedFriends.map((friend) => (
+							<AnimatePresence initial={initialMount}>
+								{sortedFriends.map((friend, index) => (
 									<DraggableFriendItem
 										key={friend.id}
 										friend={friend}
@@ -217,6 +232,7 @@ export function FriendsList({
 										showDayStrip={showDayStrip}
 										longPressActive={longPressActive === friend.id}
 										longPressProps={createLongPressHandlers(friend)}
+										mountDelay={initialMount ? 0.45 + index * 0.07 : 0}
 									/>
 								))}
 							</AnimatePresence>
@@ -226,15 +242,14 @@ export function FriendsList({
 			</div>
 
 			{sortedFriends.length > 0 && (
-				<div className='px-4 pb-2 pt-4 bg-white/95 backdrop-blur'>
-					<button
-						className='w-full bg-sky-600 text-white border-none py-4 rounded-2xl text-base cursor-pointer flex items-center justify-center gap-2 native-button shadow-lg shadow-sky-600/25'
-						onClick={onAddFriend}
-					>
-						<Plus size={20} />
-						Add new
-					</button>
-				</div>
+				<button
+					type='button'
+					onClick={onAddFriend}
+					aria-label='Add timezone'
+					className='absolute bottom-5 right-5 z-20 w-14 h-14 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-lg shadow-sky-600/40 native-button touch-manipulation'
+				>
+					<Plus size={24} strokeWidth={2.25} />
+				</button>
 			)}
 
 			{contextMenu && (
@@ -246,6 +261,6 @@ export function FriendsList({
 					onClose={closeContextMenu}
 				/>
 			)}
-		</main>
+		</motion.main>
 	);
 }

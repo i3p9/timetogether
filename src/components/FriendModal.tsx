@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from "react";
-import { X, MapPin, Monitor, Clock } from "lucide-react";
+import { MapPin, Monitor, Clock } from "lucide-react";
 import type { Friend } from "../types";
 import type { TimezoneRecord } from "../data/types";
 import { createSearch, type SearchEngine, type SearchResult } from "../search";
@@ -59,11 +59,17 @@ export function FriendModal({
 	);
 	const debounceRef = useRef<number | null>(null);
 	const dropdownRef = useRef<HTMLDivElement | null>(null);
+	// iOS Safari fires a delayed click (~300 ms) at the tap location after a
+	// touch. If the tap opened this modal, that delayed click lands on the
+	// freshly-mounted backdrop and closes it instantly. Latch the open
+	// timestamp and ignore backdrop clicks inside that window.
+	const openedAtRef = useRef<number>(0);
 
 	useEffect(() => {
 		if (showModal) {
 			setIsVisible(true);
 			setIsClosing(false);
+			openedAtRef.current = Date.now();
 		} else if (isVisible) {
 			setIsClosing(true);
 			const timer = setTimeout(() => {
@@ -138,6 +144,7 @@ export function FriendModal({
 	};
 
 	const handleBackdropClick = (e: React.MouseEvent) => {
+		if (Date.now() - openedAtRef.current < 400) return;
 		if (e.target === e.currentTarget) {
 			handleClose();
 		}
@@ -209,13 +216,13 @@ export function FriendModal({
 
 	return (
 		<div
-			className={`fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end justify-center z-50 md:items-center ${
+			className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end justify-center z-50 md:items-center ${
 				isClosing ? "modal-backdrop-exit" : "modal-backdrop-enter"
 			}`}
 			onClick={handleBackdropClick}
 		>
 			<div
-				className={`bg-white/95 backdrop-blur w-full max-w-md rounded-t-3xl md:rounded-3xl max-h-[80vh] overflow-y-auto border border-gray-100/50 ios-card native-scroll ${
+				className={`modal-surface w-full max-w-md rounded-t-3xl md:rounded-3xl max-h-[85vh] flex flex-col overflow-hidden border border-white/10 native-scroll ${
 					isClosing
 						? isDesktop
 							? "modal-content-exit-desktop"
@@ -224,63 +231,85 @@ export function FriendModal({
 							? "modal-content-enter-desktop"
 							: "modal-content-enter"
 				}`}
-				onClick={(e) => e.stopPropagation()}
 			>
-				<div className='flex justify-between items-center p-6 pb-4 border-b border-gray-100'>
-					<h3 className='m-0 text-lg font-medium'>
-						{editingFriend ? "Edit Entry" : "Add New"}
+				<div className='md:hidden flex justify-center pt-2 pb-1'>
+					<span className='block w-9 h-1 rounded-full bg-white/20' />
+				</div>
+				<div className='flex items-center justify-between px-4 py-3 border-b border-white/10'>
+					<button
+						type='button'
+						onClick={handleClose}
+						className='text-sky-300 text-base font-normal native-button touch-manipulation px-1 -mx-1'
+					>
+						Cancel
+					</button>
+					<h3 className='m-0 text-[17px] font-semibold text-white'>
+						{editingFriend ? "Edit" : "Add New"}
 					</h3>
 					<button
-						className='bg-gray-100/80 border-none text-gray-600 cursor-pointer p-2 flex items-center justify-center rounded-full w-8 h-8 native-button'
-						onClick={handleClose}
+						type='button'
+						disabled={!friendName.trim() || !selectedTimezone}
+						onClick={() => {
+							if (!friendName.trim() || !selectedTimezone) return;
+							onSave();
+						}}
+						className={`text-base native-button touch-manipulation px-1 -mx-1 transition-colors ${
+							!friendName.trim() || !selectedTimezone
+								? "text-white/30 font-normal cursor-not-allowed"
+								: "text-sky-300 font-semibold"
+						}`}
 					>
-						<X size={16} />
+						Save
 					</button>
 				</div>
-				<div className='p-6'>
-					<div className='mb-6'>
+				<div className='flex-1 overflow-y-auto native-scroll px-4 pt-5 pb-6 space-y-5'>
+					<section>
 						<label
-							className='block mb-2 font-medium text-black'
+							className='block mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-white/50'
 							htmlFor='friendName'
 						>
 							Name
 						</label>
-						<input
-							type='text'
-							id='friendName'
-							value={friendName}
-							onChange={(e) => setFriendName(e.target.value)}
-							placeholder="Enter place / person's name"
-							className='w-full p-4 bg-gray-50/80 border border-gray-200/50 rounded-2xl text-base focus:outline-none focus:border-sky-600 focus:bg-white backdrop-blur'
-						/>
-					</div>
-					<div className='mb-6'>
+						<div className='modal-field px-4 py-3.5'>
+							<input
+								type='text'
+								id='friendName'
+								value={friendName}
+								onChange={(e) => setFriendName(e.target.value)}
+								placeholder="Enter place / person's name"
+								className='w-full bg-transparent border-none text-base text-white placeholder:text-white/30 focus:outline-none'
+							/>
+						</div>
+					</section>
+					<section>
 						<label
-							className='block mb-2 font-medium text-black'
+							className='block mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-white/50'
 							htmlFor='friendTimezone'
 						>
 							Timezone
 						</label>
 						<div className='relative'>
-							<input
-								type='text'
-								id='friendTimezone'
-								value={timezoneSearch}
-								onChange={(e) => {
-									setTimezoneSearch(e.target.value);
-									setShowTimezoneDropdown(true);
-									setSelectedTimezone(null);
-								}}
-								onFocus={() => setShowTimezoneDropdown(true)}
-								onKeyDown={handleKeyDown}
-								placeholder='Search for timezone or city'
-								autoComplete='off'
-								className='w-full p-4 bg-gray-50/80 border border-gray-200/50 rounded-2xl text-base focus:outline-none focus:border-sky-600 focus:bg-white backdrop-blur'
-							/>
+							<div className='modal-field px-4 py-3.5'>
+								<input
+									type='text'
+									id='friendTimezone'
+									value={timezoneSearch}
+									onChange={(e) => {
+										setTimezoneSearch(e.target.value);
+										setShowTimezoneDropdown(true);
+										setSelectedTimezone(null);
+									}}
+									onFocus={() => setShowTimezoneDropdown(true)}
+									onKeyDown={handleKeyDown}
+									placeholder='Search for timezone or city'
+									autoComplete='off'
+									className='w-full bg-transparent border-none text-base text-white placeholder:text-white/30 focus:outline-none'
+								/>
+							</div>
 							{showTimezoneDropdown && (
 								<div
 									ref={dropdownRef}
-									className='absolute top-full left-0 right-0 bg-white/95 backdrop-blur border border-gray-200/50 rounded-2xl mt-2 max-h-80 overflow-y-auto z-50 native-scroll shadow-lg'
+									className='modal-dropdown absolute top-full left-0 right-0 rounded-2xl mt-2 max-h-80 overflow-y-auto z-50 native-scroll'
 								>
 									{timezoneSearch.trim() === "" ? (
 										<QuickActions
@@ -292,9 +321,9 @@ export function FriendModal({
 											onPickRecord={pickRecord}
 										/>
 									) : engine === null ? (
-										<div className='p-4 text-sm text-gray-500'>Loading…</div>
+										<div className='p-4 text-sm text-white/50'>Loading…</div>
 									) : results.length === 0 ? (
-										<div className='p-4 text-sm text-gray-500'>No matches</div>
+										<div className='p-4 text-sm text-white/50'>No matches</div>
 									) : (
 										results.map((r, i) => (
 											<ResultRow
@@ -313,41 +342,29 @@ export function FriendModal({
 								</div>
 							)}
 						</div>
-					</div>
-					<div className='mb-6'>
+					</section>
+					<section>
 						<label
-							className='block mb-2 font-medium text-black'
+							className='block mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-white/50'
 							htmlFor='customLocation'
 						>
-							Custom Display Location (Optional)
+							Custom Display Location
 						</label>
-						<input
-							type='text'
-							id='customLocation'
-							value={customLocation}
-							onChange={(e) => setCustomLocation(e.target.value)}
-							placeholder="e.g., John's City, My Home"
-							className='w-full p-4 bg-gray-50/80 border border-gray-200/50 rounded-2xl text-base focus:outline-none focus:border-sky-600 focus:bg-white backdrop-blur'
-						/>
-						<div className='text-xs text-gray-500 mt-1'>
+						<div className='modal-field px-4 py-3.5'>
+							<input
+								type='text'
+								id='customLocation'
+								value={customLocation}
+								onChange={(e) => setCustomLocation(e.target.value)}
+								placeholder="e.g., John's City, My Home"
+								className='w-full bg-transparent border-none text-base text-white placeholder:text-white/30 focus:outline-none'
+							/>
+						</div>
+						<div className='text-[13px] text-white/40 mt-2 px-1'>
 							Leave blank to use "
 							{selectedTimezone?.displayName || "default location"}"
 						</div>
-					</div>
-				</div>
-				<div className='flex gap-3 p-6 pt-4'>
-					<button
-						className='flex-1 p-4 rounded-2xl text-base cursor-pointer bg-gray-100/80 border-none text-gray-600 backdrop-blur native-button'
-						onClick={handleClose}
-					>
-						Cancel
-					</button>
-					<button
-						className='flex-1 p-4 rounded-2xl text-base cursor-pointer bg-sky-500 border-none text-white native-button shadow-lg shadow-sky-300/25'
-						onClick={onSave}
-					>
-						Save
-					</button>
+					</section>
 				</div>
 			</div>
 		</div>
@@ -387,33 +404,34 @@ function ResultRow({
 	}).format(new Date());
 
 	return (
-		<div
+		<button
+			type='button'
 			data-row-index={index}
 			onClick={onPick}
 			onMouseMove={onHover}
-			className={`p-3 cursor-pointer border-b border-gray-100/50 last:border-b-0 native-button ${
-				active ? "bg-sky-50" : "hover:bg-gray-50/80"
+			className={`w-full text-left block p-3 border-b border-white/8 last:border-b-0 native-button touch-manipulation ${
+				active ? "bg-white/10" : "hover:bg-white/5"
 			} ${isFirst ? "rounded-t-2xl" : ""} ${isLast ? "rounded-b-2xl" : ""}`}
 		>
 			<div className='flex items-center gap-2'>
 				<span className='text-base leading-none'>
 					{getCountryFlag(record.countryCode || record.country)}
 				</span>
-				<span className='font-medium text-black truncate'>
+				<span className='font-medium text-white truncate'>
 					<Highlighted text={label} ranges={ranges} />
 				</span>
-				<span className='text-xs text-gray-400 truncate'>
+				<span className='text-xs text-white/40 truncate'>
 					· {record.country}
 				</span>
 			</div>
-			<div className='flex items-center justify-between mt-1 text-xs text-gray-500'>
+			<div className='flex items-center justify-between mt-1 text-xs text-white/50'>
 				<span className='truncate'>{record.id}</span>
 				<span className='flex items-center gap-2 shrink-0 ml-2'>
 					<span>{offsetText}</span>
-					<span className='font-mono text-gray-700'>{localTime}</span>
+					<span className='font-mono text-white/80'>{localTime}</span>
 				</span>
 			</div>
-		</div>
+		</button>
 	);
 }
 
@@ -443,18 +461,18 @@ function QuickActions({
 				type='button'
 				onClick={onCurrentLocation}
 				disabled={geoState === "loading"}
-				className='w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-50/80 native-button border-b border-gray-100/50 disabled:opacity-60'
+				className='w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 native-button border-b border-white/8 disabled:opacity-60'
 			>
-				<MapPin size={16} className='text-sky-600 shrink-0' />
+				<MapPin size={16} className='text-sky-300 shrink-0' />
 				<div className='flex-1 min-w-0'>
-					<div className='font-medium text-sm text-black'>
+					<div className='font-medium text-sm text-white'>
 						Use my current location
 					</div>
 					{geoState === "loading" && (
-						<div className='text-xs text-gray-500'>Detecting…</div>
+						<div className='text-xs text-white/50'>Detecting…</div>
 					)}
 					{geoState === "error" && (
-						<div className='text-xs text-red-500'>
+						<div className='text-xs text-red-400'>
 							Couldn't get your location
 						</div>
 					)}
@@ -463,21 +481,21 @@ function QuickActions({
 			<button
 				type='button'
 				onClick={onBrowserTz}
-				className='w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-50/80 native-button border-b border-gray-100/50'
+				className='w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 native-button border-b border-white/8'
 			>
-				<Monitor size={16} className='text-sky-600 shrink-0' />
+				<Monitor size={16} className='text-sky-300 shrink-0' />
 				<div className='flex-1 min-w-0'>
-					<div className='font-medium text-sm text-black'>
+					<div className='font-medium text-sm text-white'>
 						Use browser timezone
 					</div>
-					<div className='text-xs text-gray-500 truncate'>
+					<div className='text-xs text-white/50 truncate'>
 						{browserTzRecord?.displayName || browserTzId}
 					</div>
 				</div>
 			</button>
 			{recents.length > 0 && (
 				<>
-					<div className='px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-gray-400 font-medium flex items-center gap-1'>
+					<div className='px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-medium flex items-center gap-1'>
 						<Clock size={10} />
 						<span>Recent</span>
 					</div>
@@ -517,21 +535,21 @@ function RecentRow({
 		<button
 			type='button'
 			onClick={onPick}
-			className='w-full text-left px-4 py-2 flex items-center gap-2 hover:bg-gray-50/80 native-button'
+			className='w-full text-left px-4 py-2 flex items-center gap-2 hover:bg-white/5 native-button'
 		>
 			<span className='text-base leading-none'>
 				{getCountryFlag(record.countryCode || record.country)}
 			</span>
-			<span className='flex-1 min-w-0 font-medium text-sm text-black truncate'>
+			<span className='flex-1 min-w-0 font-medium text-sm text-white truncate'>
 				{record.city}
-				<span className='text-xs text-gray-400 font-normal'>
+				<span className='text-xs text-white/40 font-normal'>
 					{" "}
 					· {record.country}
 				</span>
 			</span>
-			<span className='flex items-center gap-2 shrink-0 text-xs text-gray-500'>
+			<span className='flex items-center gap-2 shrink-0 text-xs text-white/50'>
 				<span>{offsetText}</span>
-				<span className='font-mono text-gray-700'>{localTime}</span>
+				<span className='font-mono text-white/80'>{localTime}</span>
 			</span>
 		</button>
 	);
@@ -548,7 +566,7 @@ function Highlighted({ text, ranges }: { text: string; ranges: number[] }) {
 		parts.push(
 			<mark
 				key={`${start}-${end}`}
-				className='bg-sky-100 text-sky-900 rounded px-0.5'
+				className='bg-sky-400/25 text-sky-100 rounded px-0.5'
 			>
 				{text.slice(start, end)}
 			</mark>

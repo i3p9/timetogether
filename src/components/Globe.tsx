@@ -5,6 +5,11 @@ import { getSubsolarPoint, type Subsolar } from "../utils/subsolar";
 import { getSkyColors } from "../utils/skyColor";
 import type { Friend } from "../types";
 
+type GlobeInstance = {
+	update: (opts: Record<string, unknown>) => void;
+	destroy: () => void;
+};
+
 interface GlobeProps {
 	friends: Friend[];
 	currentTime: Date;
@@ -30,6 +35,14 @@ interface FriendMarker {
 
 const AUTO_ROTATE_SPEED = 0.0015; // rad/frame at 60fps
 const IDLE_BEFORE_AUTOROTATE_MS = 2500;
+// iOS-style flick inertia tuned against UIScrollView decelerationRate.normal.
+// Decay per 60fps frame; velocity is rad/frame. Below MIN_V the coast stops.
+const INERTIA_DECAY = 0.95;
+const MIN_V = 0.00025;
+// How much of the raw pointer velocity carries into the coast on release.
+const FLICK_GAIN = 0.9;
+// EMA smoothing on drag velocity so a final slow pixel doesn't kill the flick.
+const V_SMOOTHING = 0.35;
 
 export function Globe({
 	friends,
@@ -40,6 +53,8 @@ export function Globe({
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const labelRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+	const globeRef = useRef<GlobeInstance | null>(null);
+	const markersRef = useRef<FriendMarker[]>([]);
 
 	const minuteKey = Math.floor(currentTime.getTime() / 60_000);
 
@@ -82,10 +97,17 @@ export function Globe({
 			dragging: false,
 			lastX: 0,
 			lastY: 0,
+			lastMoveTime: 0,
 			phi: 0, // user-applied offset (longitude)
 			theta: 0.1, // user-applied offset (elevation)
 			autoPhi: 0,
 			lastInteraction: 0,
+			// Smoothed instantaneous velocity while dragging (rad/frame). On
+			// release we freeze these into vFlingPhi / vFlingTheta and coast.
+			vSamplePhi: 0,
+			vSampleTheta: 0,
+			vFlingPhi: 0,
+			vFlingTheta: 0,
 		};
 
 		// Orient the camera on the user's home location so the terminator is
@@ -113,8 +135,9 @@ export function Globe({
 			glowColor: [0.22, 0.27, 0.45],
 			sunDirection: initialSun,
 			nightColor: [0.14, 0.18, 0.3],
-			markers,
-		});
+			markers: markersRef.current,
+		}) as GlobeInstance;
+		globeRef.current = globe;
 
 		let rafId = 0;
 
@@ -123,8 +146,31 @@ export function Globe({
 			const sub = getSubsolarPoint();
 			const sunDir = sunDirectionFromSubsolar(sub);
 
+			// Apply flick-inertia when the finger has lifted. Decays per frame;
+			// stops (and hands back to auto-rotate) once velocity rounds to zero.
+			if (!drag.dragging) {
+				if (Math.abs(drag.vFlingPhi) > MIN_V) {
+					drag.phi += drag.vFlingPhi;
+					drag.vFlingPhi *= INERTIA_DECAY;
+				} else {
+					drag.vFlingPhi = 0;
+				}
+				if (Math.abs(drag.vFlingTheta) > MIN_V) {
+					drag.theta += drag.vFlingTheta;
+					drag.vFlingTheta *= INERTIA_DECAY;
+				} else {
+					drag.vFlingTheta = 0;
+				}
+			}
+
+			// Auto-rotate only after the flick has fully settled AND the user's
+			// been idle past the threshold, so a gentle flick doesn't snap into
+			// auto-spin the instant it decays.
+			const coasting =
+				drag.vFlingPhi !== 0 || drag.vFlingTheta !== 0;
 			if (
 				!drag.dragging &&
+				!coasting &&
 				now - drag.lastInteraction > IDLE_BEFORE_AUTOROTATE_MS
 			) {
 				drag.autoPhi += AUTO_ROTATE_SPEED;
@@ -144,7 +190,14 @@ export function Globe({
 				width: width * dpr,
 				height: height * dpr,
 			});
-			projectLabels(markers, phi, theta, width, height, labelRefs.current);
+			projectLabels(
+				markersRef.current,
+				phi,
+				theta,
+				width,
+				height,
+				labelRefs.current
+			);
 
 			rafId = requestAnimationFrame(tick);
 		};
@@ -162,7 +215,15 @@ export function Globe({
 			drag.dragging = true;
 			drag.lastX = e.clientX;
 			drag.lastY = e.clientY;
+			drag.lastMoveTime = performance.now();
 			drag.lastInteraction = Date.now();
+			// Grabbing a spinning globe stops the coast — UIScrollView pattern.
+			drag.vFlingPhi = 0;
+			drag.vFlingTheta = 0;
+			drag.vSamplePhi = 0;
+			drag.vSampleTheta = 0;
+			// Auto-rotate is resumed from wherever the coast stopped so it
+			// doesn't snap back.
 			canvas.style.cursor = "grabbing";
 			try {
 				canvas.setPointerCapture(e.pointerId);
@@ -177,14 +238,38 @@ export function Globe({
 			drag.lastX = e.clientX;
 			drag.lastY = e.clientY;
 			// Horizontal drag controls phi (spin); vertical drag controls theta (tilt).
-			drag.phi += dx / 180;
-			drag.theta += dy / 180;
+			const deltaPhi = dx / 180;
+			const deltaTheta = dy / 180;
+			drag.phi += deltaPhi;
+			drag.theta += deltaTheta;
+
+			// Convert px/ms into rad/frame (60 fps frame = ~16.67 ms) and
+			// smooth with an EMA so a single slow frame at lift doesn't zero
+			// the flick.
+			const nowHR = performance.now();
+			const dt = Math.max(1, nowHR - drag.lastMoveTime);
+			drag.lastMoveTime = nowHR;
+			const instVPhi = (deltaPhi / dt) * 16.6667;
+			const instVTheta = (deltaTheta / dt) * 16.6667;
+			drag.vSamplePhi =
+				drag.vSamplePhi * (1 - V_SMOOTHING) + instVPhi * V_SMOOTHING;
+			drag.vSampleTheta =
+				drag.vSampleTheta * (1 - V_SMOOTHING) + instVTheta * V_SMOOTHING;
+
 			drag.lastInteraction = Date.now();
 		};
 		const onPointerUp = (e: PointerEvent) => {
 			if (!drag.dragging) return;
 			drag.dragging = false;
 			drag.lastInteraction = Date.now();
+			// If the last move was a pause (finger held still before lift),
+			// the sample velocity has already decayed toward zero via the EMA
+			// — no flick to commit. Otherwise hand the smoothed velocity to
+			// the coast.
+			const stalled =
+				drag.lastMoveTime > 0 && performance.now() - drag.lastMoveTime > 80;
+			drag.vFlingPhi = stalled ? 0 : drag.vSamplePhi * FLICK_GAIN;
+			drag.vFlingTheta = stalled ? 0 : drag.vSampleTheta * FLICK_GAIN;
 			canvas.style.cursor = "grab";
 			try {
 				canvas.releasePointerCapture(e.pointerId);
@@ -201,13 +286,22 @@ export function Globe({
 		return () => {
 			cancelAnimationFrame(rafId);
 			globe.destroy();
+			globeRef.current = null;
 			window.removeEventListener("resize", resize);
 			canvas.removeEventListener("pointerdown", onPointerDown);
 			canvas.removeEventListener("pointermove", onPointerMove);
 			canvas.removeEventListener("pointerup", onPointerUp);
 			canvas.removeEventListener("pointercancel", onPointerUp);
 		};
-	}, [markers, home]);
+	}, [home]);
+
+	// Keep the globe's marker buffer in sync without recreating the context.
+	// Destroy/recreate on every friends change leaks cobe's wrapper <div>s
+	// around the canvas and can leave the last cycle rendering blank.
+	useEffect(() => {
+		markersRef.current = markers;
+		globeRef.current?.update({ markers });
+	}, [markers]);
 
 	return (
 		<div

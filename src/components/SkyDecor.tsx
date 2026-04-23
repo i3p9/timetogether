@@ -375,27 +375,26 @@ function Moon({ x, y, phase = 0.6 }: { x: number; y: number; phase?: number }) {
 function NightScene() {
 	return (
 		<g>
-			<Moon x={248} y={50} phase={0.72} />
-			<Sparkle cx={40} cy={48} size={1.3} />
-			<Sparkle cx={110} cy={44} size={1} opacity={0.9} />
-			<Sparkle cx={170} cy={40} size={1.1} opacity={0.95} />
-			<Sparkle cx={75} cy={66} size={0.9} opacity={0.8} />
-			<Sparkle cx={200} cy={62} size={0.85} opacity={0.75} />
-			<Star cx={65} cy={40} r={0.7} opacity={0.7} />
+			{/* Moon anchored on the left: the right side of the card holds the
+			    large time, so its halo would wash out the glyphs there. */}
+			<Moon x={115} y={48} phase={0.72} />
+			<Sparkle cx={150} cy={42} size={1.1} opacity={0.95} />
+			<Sparkle cx={205} cy={38} size={1} opacity={0.9} />
+			<Sparkle cx={255} cy={52} size={1.15} opacity={0.9} />
+			<Sparkle cx={180} cy={64} size={0.85} opacity={0.75} />
+			<Sparkle cx={130} cy={56} size={0.9} opacity={0.8} />
 			<Star cx={145} cy={52} r={0.55} opacity={0.6} />
 			<Star cx={190} cy={48} r={0.55} opacity={0.6} />
-			<Star cx={25} cy={58} r={0.5} opacity={0.55} />
-			<Star cx={95} cy={56} r={0.5} opacity={0.55} />
-			<Star cx={130} cy={68} r={0.5} opacity={0.55} />
-			<Star cx={55} cy={72} r={0.45} opacity={0.5} />
-			<Star cx={115} cy={40} r={0.4} opacity={0.45} />
-			<Star cx={160} cy={66} r={0.45} opacity={0.5} />
-			<Star cx={205} cy={70} r={0.4} opacity={0.45} />
-			<Star cx={35} cy={42} r={0.4} opacity={0.45} />
-			<Star cx={85} cy={50} r={0.35} opacity={0.4} />
-			<Star cx={180} cy={72} r={0.4} opacity={0.45} />
-			<Star cx={290} cy={52} r={0.55} opacity={0.6} />
+			<Star cx={230} cy={44} r={0.5} opacity={0.55} />
+			<Star cx={275} cy={66} r={0.5} opacity={0.55} />
+			<Star cx={165} cy={70} r={0.45} opacity={0.5} />
+			<Star cx={215} cy={66} r={0.45} opacity={0.5} />
+			<Star cx={290} cy={48} r={0.55} opacity={0.6} />
 			<Star cx={305} cy={68} r={0.4} opacity={0.45} />
+			<Star cx={120} cy={70} r={0.4} opacity={0.45} />
+			<Star cx={155} cy={78} r={0.4} opacity={0.45} />
+			<Star cx={240} cy={72} r={0.45} opacity={0.5} />
+			<Star cx={200} cy={76} r={0.35} opacity={0.4} />
 		</g>
 	);
 }
@@ -403,20 +402,21 @@ function NightScene() {
 function DuskScene() {
 	return (
 		<g>
-			<Moon x={250} y={50} phase={0.6} />
-			<Sparkle cx={60} cy={46} size={0.95} opacity={0.7} />
+			<Moon x={115} y={48} phase={0.6} />
 			<Sparkle cx={160} cy={42} size={0.85} opacity={0.65} />
-			<Star cx={120} cy={52} r={0.6} opacity={0.55} />
+			<Sparkle cx={230} cy={46} size={0.9} opacity={0.7} />
+			<Star cx={135} cy={52} r={0.6} opacity={0.55} />
 			<Star cx={190} cy={44} r={0.5} opacity={0.5} />
-			<Star cx={40} cy={60} r={0.5} opacity={0.5} />
-			<Star cx={95} cy={58} r={0.45} opacity={0.45} />
-			<Star cx={200} cy={62} r={0.4} opacity={0.45} />
+			<Star cx={260} cy={56} r={0.5} opacity={0.5} />
+			<Star cx={175} cy={62} r={0.45} opacity={0.45} />
+			<Star cx={215} cy={62} r={0.4} opacity={0.45} />
+			<Star cx={290} cy={50} r={0.5} opacity={0.5} />
 			<Cloud
-				x={80}
-				y={68}
+				x={210}
+				y={70}
 				scale={0.8}
 				fill='url(#cloud-dusk)'
-				opacity={0.6}
+				opacity={0.55}
 				highlight={false}
 				shadow={false}
 				distant
