@@ -96,8 +96,7 @@ export function Globe({
 		const prefersReducedMotion = window.matchMedia(
 			"(prefers-reduced-motion: reduce)"
 		).matches;
-		const targetFrameMs =
-			frameRateLimit === "max" ? 0 : 1000 / frameRateLimit;
+		const targetFrameMs = frameRateLimit === "max" ? 0 : 1000 / frameRateLimit;
 		const dpr = Math.min(coarsePointer ? 1.5 : 2, window.devicePixelRatio || 1);
 		let width = wrapper.clientWidth || 360;
 		let height = wrapper.clientHeight || 360;
@@ -190,8 +189,7 @@ export function Globe({
 			// Auto-rotate only after the flick has fully settled AND the user's
 			// been idle past the threshold, so a gentle flick doesn't snap into
 			// auto-spin the instant it decays.
-			const coasting =
-				drag.vFlingPhi !== 0 || drag.vFlingTheta !== 0;
+			const coasting = drag.vFlingPhi !== 0 || drag.vFlingTheta !== 0;
 			if (
 				!prefersReducedMotion &&
 				!drag.dragging &&

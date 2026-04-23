@@ -109,8 +109,11 @@ function normalizeSettings(value: unknown): Settings {
 function normalizeRecents(value: unknown): string[] {
 	if (!Array.isArray(value)) return [];
 
-	return [...new Set(value.filter((entry): entry is string => typeof entry === "string"))]
-		.slice(0, RECENTS_CAP);
+	return [
+		...new Set(
+			value.filter((entry): entry is string => typeof entry === "string")
+		),
+	].slice(0, RECENTS_CAP);
 }
 
 class TimeTogetherStorage {

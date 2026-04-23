@@ -44,7 +44,9 @@ describe("v1 → Phase 1 migration", () => {
 		const gunnar = getTimezoneRecord(loaded[1].timezone);
 		expect(gunnar?.country).toBe("Iceland");
 		expect(gunnar?.city).toMatch(/Reykjav/);
-		expect(localStorage.getItem("time-together-friends")).toContain('"order":0');
+		expect(localStorage.getItem("time-together-friends")).toContain(
+			'"order":0'
+		);
 	});
 
 	it("preserves friends saved with the v1 shorthand (no timezoneDisplay)", () => {

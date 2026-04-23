@@ -1,6 +1,11 @@
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
+import {
+	AnimatePresence,
+	motion,
+	Reorder,
+	useDragControls,
+} from "framer-motion";
 import { ContextMenu } from "./ContextMenu";
 import { EmptySky } from "./EmptySky";
 import { FriendCard } from "./FriendCard";

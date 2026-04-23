@@ -19,7 +19,10 @@ const MINUTE_MS = 60_000;
 // Vite dev server reached over LAN HTTP). `getRandomValues` is available there,
 // so fall back to an RFC4122 v4 constructed from 16 random bytes.
 function generateId(): string {
-	if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+	if (
+		typeof crypto !== "undefined" &&
+		typeof crypto.randomUUID === "function"
+	) {
 		return crypto.randomUUID();
 	}
 	const bytes = new Uint8Array(16);

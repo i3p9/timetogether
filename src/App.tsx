@@ -11,7 +11,9 @@ import type { Settings } from "./types";
 import "./App.css";
 
 function App() {
-	const [settings, setSettings] = useState<Settings>(() => storage.loadSettings());
+	const [settings, setSettings] = useState<Settings>(() =>
+		storage.loadSettings()
+	);
 	const hasMountedRef = useRef(false);
 
 	// Save settings to storage whenever settings change
