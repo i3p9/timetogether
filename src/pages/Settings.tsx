@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, CheckCircle, Smartphone, Globe } from "lucide-react";
-import type { Settings } from "../types";
+import type { GlobeFrameRate, Settings } from "../types";
 
 interface SettingsPageProps {
 	settings: Settings;
@@ -99,6 +99,19 @@ export function SettingsPage({
 								checked={settings.showDayStrip}
 								onChange={(v) =>
 									onSettingsChange({ ...settings, showDayStrip: v })
+								}
+							/>
+							<SegmentedRow
+								title='Globe FPS'
+								description='30 uses less battery. 60 is smoother. Max uses whatever the browser/display will actually give you.'
+								value={settings.globeFrameRate}
+								options={[
+									{ value: 30, label: "30" },
+									{ value: 60, label: "60" },
+									{ value: "max", label: "Max" },
+								]}
+								onChange={(value) =>
+									onSettingsChange({ ...settings, globeFrameRate: value })
 								}
 							/>
 						</div>
@@ -216,5 +229,49 @@ function ToggleRow({ title, description, checked, onChange }: ToggleRowProps) {
 				/>
 			</span>
 		</label>
+	);
+}
+
+interface SegmentedRowProps {
+	title: string;
+	description: string;
+	value: GlobeFrameRate;
+	options: Array<{ value: GlobeFrameRate; label: string }>;
+	onChange: (value: GlobeFrameRate) => void;
+}
+
+function SegmentedRow({
+	title,
+	description,
+	value,
+	options,
+	onChange,
+}: SegmentedRowProps) {
+	return (
+		<div className='p-4'>
+			<div className='mb-3 pr-2 min-w-0'>
+				<h3 className='text-base font-medium text-white'>{title}</h3>
+				<p className='text-sm text-white/60'>{description}</p>
+			</div>
+			<div className='grid grid-cols-3 gap-2'>
+				{options.map((option) => {
+					const active = option.value === value;
+					return (
+						<button
+							key={option.label}
+							type='button'
+							onClick={() => onChange(option.value)}
+							className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors native-button ${
+								active
+									? "border-sky-400/60 bg-sky-400/20 text-sky-100"
+									: "border-white/10 bg-white/5 text-white/70"
+							}`}
+						>
+							{option.label}
+						</button>
+					);
+				})}
+			</div>
+		</div>
 	);
 }

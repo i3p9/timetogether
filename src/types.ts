@@ -8,16 +8,20 @@ export interface Friend {
 	order: number;
 }
 
+export type GlobeFrameRate = 30 | 60 | "max";
+
 export interface Settings {
 	is24HourFormat: boolean;
 	skyGradient: boolean;
 	showDayStrip: boolean;
+	globeFrameRate: GlobeFrameRate;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
 	is24HourFormat: false,
 	skyGradient: true,
 	showDayStrip: false,
+	globeFrameRate: 30,
 };
 
 export interface TimezoneData {

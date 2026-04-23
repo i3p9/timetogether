@@ -42,6 +42,11 @@ describe("storage round-trip", () => {
 		);
 		const loaded = storage.loadFriends();
 		expect(loaded[0].timezoneDisplay).toBe("America/New York");
+		expect(loaded[0].customLocation).toBeUndefined();
+		expect(loaded[0].order).toBe(0);
+		expect(localStorage.getItem("time-together-friends")).toContain(
+			'"order":0'
+		);
 	});
 
 	it("back-fills missing `order` alphabetically for legacy payloads", () => {
@@ -109,11 +114,13 @@ describe("storage round-trip", () => {
 			is24HourFormat: true,
 			skyGradient: false,
 			showDayStrip: false,
+			globeFrameRate: 60,
 		});
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: true,
 			skyGradient: false,
 			showDayStrip: false,
+			globeFrameRate: 60,
 		});
 	});
 
@@ -122,6 +129,7 @@ describe("storage round-trip", () => {
 			is24HourFormat: false,
 			skyGradient: true,
 			showDayStrip: false,
+			globeFrameRate: 30,
 		});
 	});
 
@@ -135,7 +143,49 @@ describe("storage round-trip", () => {
 			is24HourFormat: true,
 			skyGradient: true,
 			showDayStrip: false,
+			globeFrameRate: 30,
 		});
+	});
+
+	it("ignores invalid saved setting types and rewrites a clean payload", () => {
+		localStorage.setItem(
+			"time-together-settings",
+			JSON.stringify({
+				is24HourFormat: "yes",
+				skyGradient: null,
+				showDayStrip: true,
+				globeFrameRate: 144,
+			})
+		);
+
+		expect(storage.loadSettings()).toEqual({
+			is24HourFormat: false,
+			skyGradient: true,
+			showDayStrip: true,
+			globeFrameRate: 30,
+		});
+		expect(localStorage.getItem("time-together-settings")).toBe(
+			JSON.stringify({
+				is24HourFormat: false,
+				skyGradient: true,
+				showDayStrip: true,
+				globeFrameRate: 30,
+			})
+		);
+	});
+
+	it("settings: keeps explicit globe frame rate choices", () => {
+		localStorage.setItem(
+			"time-together-settings",
+			JSON.stringify({
+				is24HourFormat: false,
+				skyGradient: true,
+				showDayStrip: false,
+				globeFrameRate: "max",
+			})
+		);
+
+		expect(storage.loadSettings().globeFrameRate).toBe("max");
 	});
 
 	it("recents: MRU order, dedupes, capped at 5", () => {
@@ -159,5 +209,39 @@ describe("storage round-trip", () => {
 
 	it("recents: returns [] when none stored", () => {
 		expect(storage.loadRecentTimezones()).toEqual([]);
+	});
+
+	it("recents: normalizes malformed saved payloads", () => {
+		localStorage.setItem(
+			"time-together-recent-timezones",
+			JSON.stringify([
+				"Asia/Tokyo",
+				42,
+				"Asia/Tokyo",
+				"Europe/London",
+				null,
+				"America/New_York",
+				"Asia/Dhaka",
+				"Europe/Paris",
+				"Australia/Sydney",
+			])
+		);
+
+		expect(storage.loadRecentTimezones()).toEqual([
+			"Asia/Tokyo",
+			"Europe/London",
+			"America/New_York",
+			"Asia/Dhaka",
+			"Europe/Paris",
+		]);
+		expect(localStorage.getItem("time-together-recent-timezones")).toBe(
+			JSON.stringify([
+				"Asia/Tokyo",
+				"Europe/London",
+				"America/New_York",
+				"Asia/Dhaka",
+				"Europe/Paris",
+			])
+		);
 	});
 });

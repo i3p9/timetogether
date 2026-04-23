@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import PWABadge from "./PWABadge.tsx";
@@ -7,20 +7,19 @@ import { HomePage } from "./pages/Home";
 import { SettingsPage } from "./pages/Settings";
 import { OrientationPrompt } from "./components/OrientationPrompt";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { DEFAULT_SETTINGS, type Settings } from "./types";
+import type { Settings } from "./types";
 import "./App.css";
 
 function App() {
-	const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-
-	// Load settings from storage on mount
-	useEffect(() => {
-		const savedSettings = storage.loadSettings();
-		setSettings(savedSettings);
-	}, []);
+	const [settings, setSettings] = useState<Settings>(() => storage.loadSettings());
+	const hasMountedRef = useRef(false);
 
 	// Save settings to storage whenever settings change
 	useEffect(() => {
+		if (!hasMountedRef.current) {
+			hasMountedRef.current = true;
+			return;
+		}
 		storage.saveSettings(settings);
 	}, [settings]);
 

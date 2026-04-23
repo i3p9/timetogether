@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { storage } from "../storage";
 import { getTimezoneRecord } from "../data/timezones";
@@ -12,6 +12,8 @@ import { InstallPrompt } from "../components/InstallPrompt";
 interface HomePageProps {
 	settings: Settings;
 }
+
+const MINUTE_MS = 60_000;
 
 // iOS Safari doesn't expose `crypto.randomUUID` in insecure contexts (e.g. the
 // Vite dev server reached over LAN HTTP). `getRandomValues` is available there,
@@ -34,8 +36,8 @@ function generateId(): string {
 
 export function HomePage({ settings }: HomePageProps) {
 	const navigate = useNavigate();
-	const [currentTime, setCurrentTime] = useState(new Date());
-	const [friends, setFriends] = useState<Friend[]>([]);
+	const [currentTime, setCurrentTime] = useState(() => new Date());
+	const [friends, setFriends] = useState<Friend[]>(() => storage.loadFriends());
 	const [showModal, setShowModal] = useState(false);
 	const [editingFriend, setEditingFriend] = useState<Friend | null>(null);
 	const [friendName, setFriendName] = useState("");
@@ -44,9 +46,9 @@ export function HomePage({ settings }: HomePageProps) {
 	const [timezoneSearch, setTimezoneSearch] = useState("");
 	const [customLocation, setCustomLocation] = useState("");
 	const [showTimezoneDropdown, setShowTimezoneDropdown] = useState(false);
-	const [isInitialized, setIsInitialized] = useState(false);
 	const [previewOffsetMinutes, setPreviewOffsetMinutes] = useState(0);
 	const [scrubExpanded, setScrubExpanded] = useState(false);
+	const hasLoadedFriendsRef = useRef(false);
 
 	// When the scrubber is active, every card + the corner clock should show the
 	// preview time. The globe's sun direction stays on real `Date.now()` inside
@@ -56,27 +58,36 @@ export function HomePage({ settings }: HomePageProps) {
 			? currentTime
 			: new Date(currentTime.getTime() + previewOffsetMinutes * 60_000);
 
-	// Load data from storage on mount
+	// Save friends to storage whenever friends change, but skip the first render
+	// because `useState(() => storage.loadFriends())` already hydrated from disk.
 	useEffect(() => {
-		const savedFriends = storage.loadFriends();
-		setFriends(savedFriends);
-		setIsInitialized(true);
-	}, []);
-
-	// Save friends to storage whenever friends change (but only after initial load)
-	useEffect(() => {
-		if (isInitialized) {
-			storage.saveFriends(friends);
+		if (!hasLoadedFriendsRef.current) {
+			hasLoadedFriendsRef.current = true;
+			return;
 		}
-	}, [friends, isInitialized]);
+		storage.saveFriends(friends);
+	}, [friends]);
 
-	// Update current time every second
+	// Nothing in the UI shows seconds, so re-render on minute boundaries instead
+	// of forcing the whole tree to update every second.
 	useEffect(() => {
-		const interval = setInterval(() => {
-			setCurrentTime(new Date());
-		}, 1000);
+		let timeoutId: number | null = null;
+		let intervalId: number | null = null;
 
-		return () => clearInterval(interval);
+		const syncToMinuteBoundary = () => {
+			setCurrentTime(new Date());
+			intervalId = window.setInterval(() => {
+				setCurrentTime(new Date());
+			}, MINUTE_MS);
+		};
+
+		const delay = MINUTE_MS - (Date.now() % MINUTE_MS);
+		timeoutId = window.setTimeout(syncToMinuteBoundary, delay);
+
+		return () => {
+			if (timeoutId !== null) window.clearTimeout(timeoutId);
+			if (intervalId !== null) window.clearInterval(intervalId);
+		};
 	}, []);
 
 	// Handle viewport height for iOS Safari
@@ -230,6 +241,7 @@ export function HomePage({ settings }: HomePageProps) {
 			<GlobeHero
 				friends={friends}
 				currentTime={displayTime}
+				globeFrameRate={settings.globeFrameRate}
 				formatTime={formatTime}
 				getUserTimezone={getUserTimezone}
 				onSettingsToggle={handleSettingsToggle}

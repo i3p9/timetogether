@@ -33,6 +33,9 @@ describe("v1 → Phase 1 migration", () => {
 
 		const loaded = storage.loadFriends();
 		expect(loaded).toHaveLength(2);
+		expect(loaded[0].order).toBe(0);
+		expect(loaded[1].order).toBe(1);
+		expect(loaded[0].customLocation).toBeUndefined();
 
 		const akira = getTimezoneRecord(loaded[0].timezone);
 		expect(akira?.country).toBe("Japan");
@@ -41,6 +44,7 @@ describe("v1 → Phase 1 migration", () => {
 		const gunnar = getTimezoneRecord(loaded[1].timezone);
 		expect(gunnar?.country).toBe("Iceland");
 		expect(gunnar?.city).toMatch(/Reykjav/);
+		expect(localStorage.getItem("time-together-friends")).toContain('"order":0');
 	});
 
 	it("preserves friends saved with the v1 shorthand (no timezoneDisplay)", () => {

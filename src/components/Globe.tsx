@@ -3,7 +3,7 @@ import createGlobe from "../vendor/cobeSun";
 import { getTimezoneRecord } from "../data/timezones";
 import { getSubsolarPoint, type Subsolar } from "../utils/subsolar";
 import { getSkyColors } from "../utils/skyColor";
-import type { Friend } from "../types";
+import type { Friend, GlobeFrameRate } from "../types";
 
 type GlobeInstance = {
 	update: (opts: Record<string, unknown>) => void;
@@ -13,6 +13,7 @@ type GlobeInstance = {
 interface GlobeProps {
 	friends: Friend[];
 	currentTime: Date;
+	frameRateLimit: GlobeFrameRate;
 	userTimezone: string;
 	onMarkerTap?: (friendId: string) => void;
 }
@@ -35,6 +36,7 @@ interface FriendMarker {
 
 const AUTO_ROTATE_SPEED = 0.0015; // rad/frame at 60fps
 const IDLE_BEFORE_AUTOROTATE_MS = 2500;
+const SIXTY_FPS_FRAME_MS = 1000 / 60;
 // iOS-style flick inertia tuned against UIScrollView decelerationRate.normal.
 // Decay per 60fps frame; velocity is rad/frame. Below MIN_V the coast stops.
 const INERTIA_DECAY = 0.95;
@@ -47,6 +49,7 @@ const V_SMOOTHING = 0.35;
 export function Globe({
 	friends,
 	currentTime,
+	frameRateLimit,
 	userTimezone,
 	onMarkerTap,
 }: GlobeProps) {
@@ -89,7 +92,13 @@ export function Globe({
 		const wrapper = wrapperRef.current;
 		if (!canvas || !wrapper) return;
 
-		const dpr = Math.min(2, window.devicePixelRatio || 1);
+		const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+		const prefersReducedMotion = window.matchMedia(
+			"(prefers-reduced-motion: reduce)"
+		).matches;
+		const targetFrameMs =
+			frameRateLimit === "max" ? 0 : 1000 / frameRateLimit;
+		const dpr = Math.min(coarsePointer ? 1.5 : 2, window.devicePixelRatio || 1);
 		let width = wrapper.clientWidth || 360;
 		let height = wrapper.clientHeight || 360;
 
@@ -127,7 +136,7 @@ export function Globe({
 			theta: cameraTheta(home.lat) + drag.theta,
 			dark: 1,
 			diffuse: 1.4,
-			mapSamples: 16_000,
+			mapSamples: coarsePointer ? 10_000 : 16_000,
 			mapBrightness: 5.2,
 			mapBaseBrightness: 0.06,
 			baseColor: [0.38, 0.45, 0.58],
@@ -140,9 +149,24 @@ export function Globe({
 		globeRef.current = globe;
 
 		let rafId = 0;
+		let lastFrameAt = performance.now();
 
-		const tick = () => {
+		const tick = (frameAt: number) => {
+			if (document.hidden) {
+				lastFrameAt = frameAt;
+				rafId = requestAnimationFrame(tick);
+				return;
+			}
+
+			const elapsedMs = frameAt - lastFrameAt;
+			if (targetFrameMs > 0 && elapsedMs < targetFrameMs) {
+				rafId = requestAnimationFrame(tick);
+				return;
+			}
+			lastFrameAt = frameAt;
+
 			const now = Date.now();
+			const frameUnits = elapsedMs / SIXTY_FPS_FRAME_MS;
 			const sub = getSubsolarPoint();
 			const sunDir = sunDirectionFromSubsolar(sub);
 
@@ -150,14 +174,14 @@ export function Globe({
 			// stops (and hands back to auto-rotate) once velocity rounds to zero.
 			if (!drag.dragging) {
 				if (Math.abs(drag.vFlingPhi) > MIN_V) {
-					drag.phi += drag.vFlingPhi;
-					drag.vFlingPhi *= INERTIA_DECAY;
+					drag.phi += drag.vFlingPhi * frameUnits;
+					drag.vFlingPhi *= INERTIA_DECAY ** frameUnits;
 				} else {
 					drag.vFlingPhi = 0;
 				}
 				if (Math.abs(drag.vFlingTheta) > MIN_V) {
-					drag.theta += drag.vFlingTheta;
-					drag.vFlingTheta *= INERTIA_DECAY;
+					drag.theta += drag.vFlingTheta * frameUnits;
+					drag.vFlingTheta *= INERTIA_DECAY ** frameUnits;
 				} else {
 					drag.vFlingTheta = 0;
 				}
@@ -169,11 +193,12 @@ export function Globe({
 			const coasting =
 				drag.vFlingPhi !== 0 || drag.vFlingTheta !== 0;
 			if (
+				!prefersReducedMotion &&
 				!drag.dragging &&
 				!coasting &&
 				now - drag.lastInteraction > IDLE_BEFORE_AUTOROTATE_MS
 			) {
-				drag.autoPhi += AUTO_ROTATE_SPEED;
+				drag.autoPhi += AUTO_ROTATE_SPEED * frameUnits;
 			}
 
 			const phi = cameraPhi(home.lon) + drag.phi + drag.autoPhi;
@@ -293,7 +318,7 @@ export function Globe({
 			canvas.removeEventListener("pointerup", onPointerUp);
 			canvas.removeEventListener("pointercancel", onPointerUp);
 		};
-	}, [home]);
+	}, [frameRateLimit, home]);
 
 	// Keep the globe's marker buffer in sync without recreating the context.
 	// Destroy/recreate on every friends change leaks cobe's wrapper <div>s

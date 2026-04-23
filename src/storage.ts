@@ -1,12 +1,122 @@
 // Simple localStorage utility for TimeTogether
-import { DEFAULT_SETTINGS, type Friend, type Settings } from "./types";
+import {
+	DEFAULT_SETTINGS,
+	type Friend,
+	type GlobeFrameRate,
+	type Settings,
+} from "./types";
 
 const RECENTS_CAP = 5;
+const FRIENDS_KEY = "time-together-friends";
+const SETTINGS_KEY = "time-together-settings";
+const RECENTS_KEY = "time-together-recent-timezones";
+
+type StoredFriend = Partial<
+	Omit<Friend, "addedAt" | "customLocation"> & {
+		addedAt: string | Date;
+		customLocation: string;
+	}
+>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
+function fallbackTimezoneDisplay(timezone: string): string {
+	return timezone.split("_").join(" ");
+}
+
+function normalizeFriend(value: unknown): Friend | null {
+	if (!isRecord(value)) return null;
+
+	const id = typeof value.id === "string" ? value.id.trim() : "";
+	const name = typeof value.name === "string" ? value.name.trim() : "";
+	const timezone =
+		typeof value.timezone === "string" ? value.timezone.trim() : "";
+
+	if (!id || !name || !timezone) return null;
+
+	const addedAtInput = value.addedAt;
+	const addedAt =
+		typeof addedAtInput === "string" || addedAtInput instanceof Date
+			? new Date(addedAtInput)
+			: new Date(0);
+
+	const timezoneDisplay =
+		typeof value.timezoneDisplay === "string" && value.timezoneDisplay.trim()
+			? value.timezoneDisplay.trim()
+			: fallbackTimezoneDisplay(timezone);
+
+	const customLocation =
+		typeof value.customLocation === "string" && value.customLocation.trim()
+			? value.customLocation.trim()
+			: undefined;
+
+	return {
+		id,
+		name,
+		timezone,
+		timezoneDisplay,
+		customLocation,
+		addedAt: Number.isNaN(addedAt.getTime()) ? new Date(0) : addedAt,
+		order: isFiniteNumber(value.order) ? value.order : -1,
+	};
+}
+
+function normalizeFriends(value: unknown): Friend[] {
+	if (!Array.isArray(value)) return [];
+
+	const hydrated = value
+		.map((entry) => normalizeFriend(entry))
+		.filter((friend): friend is Friend => friend !== null);
+
+	const needsOrderBackfill = hydrated.some((friend) => friend.order < 0);
+	if (!needsOrderBackfill) return hydrated;
+
+	const sorted = [...hydrated].sort((a, b) => a.name.localeCompare(b.name));
+	return sorted.map((friend, index) => ({ ...friend, order: index }));
+}
+
+function normalizeSettings(value: unknown): Settings {
+	if (!isRecord(value)) return { ...DEFAULT_SETTINGS };
+
+	const globeFrameRate: GlobeFrameRate =
+		value.globeFrameRate === 60 || value.globeFrameRate === "max"
+			? value.globeFrameRate
+			: DEFAULT_SETTINGS.globeFrameRate;
+
+	return {
+		is24HourFormat:
+			typeof value.is24HourFormat === "boolean"
+				? value.is24HourFormat
+				: DEFAULT_SETTINGS.is24HourFormat,
+		skyGradient:
+			typeof value.skyGradient === "boolean"
+				? value.skyGradient
+				: DEFAULT_SETTINGS.skyGradient,
+		showDayStrip:
+			typeof value.showDayStrip === "boolean"
+				? value.showDayStrip
+				: DEFAULT_SETTINGS.showDayStrip,
+		globeFrameRate,
+	};
+}
+
+function normalizeRecents(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+
+	return [...new Set(value.filter((entry): entry is string => typeof entry === "string"))]
+		.slice(0, RECENTS_CAP);
+}
 
 class TimeTogetherStorage {
-	private friendsKey = "time-together-friends";
-	private settingsKey = "time-together-settings";
-	private recentsKey = "time-together-recent-timezones";
+	private friendsKey = FRIENDS_KEY;
+	private settingsKey = SETTINGS_KEY;
+	private recentsKey = RECENTS_KEY;
 
 	saveFriends(friends: Friend[]): void {
 		try {
@@ -19,29 +129,14 @@ class TimeTogetherStorage {
 	loadFriends(): Friend[] {
 		try {
 			const saved = localStorage.getItem(this.friendsKey);
-			if (saved) {
-				const parsed = JSON.parse(saved) as Array<
-					Omit<Friend, "addedAt" | "order"> & {
-						addedAt: string;
-						order?: number;
-					}
-				>;
-				const hydrated = parsed.map((f) => ({
-					...f,
-					addedAt: new Date(f.addedAt),
-					timezoneDisplay: f.timezoneDisplay || f.timezone.replace("_", " "),
-					order: f.order,
-				}));
-				// Backfill `order` for legacy payloads — alphabetical so the first
-				// load matches v1 behavior, then user drag takes over.
-				if (hydrated.some((f) => typeof f.order !== "number")) {
-					const sorted = [...hydrated].sort((a, b) =>
-						a.name.localeCompare(b.name)
-					);
-					sorted.forEach((f, i) => (f.order = i));
-				}
-				return hydrated as Friend[];
+			if (!saved) return [];
+
+			const normalized = normalizeFriends(JSON.parse(saved) as StoredFriend[]);
+			const migrated = JSON.stringify(normalized);
+			if (saved !== migrated) {
+				localStorage.setItem(this.friendsKey, migrated);
 			}
+			return normalized;
 		} catch (error) {
 			console.error("Failed to load friends from localStorage:", error);
 		}
@@ -59,9 +154,14 @@ class TimeTogetherStorage {
 	loadSettings(): Settings {
 		try {
 			const saved = localStorage.getItem(this.settingsKey);
-			if (saved) {
-				return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+			if (!saved) return { ...DEFAULT_SETTINGS };
+
+			const normalized = normalizeSettings(JSON.parse(saved));
+			const migrated = JSON.stringify(normalized);
+			if (saved !== migrated) {
+				localStorage.setItem(this.settingsKey, migrated);
 			}
+			return normalized;
 		} catch (error) {
 			console.error("Failed to load settings from localStorage:", error);
 		}
@@ -71,11 +171,14 @@ class TimeTogetherStorage {
 	loadRecentTimezones(): string[] {
 		try {
 			const saved = localStorage.getItem(this.recentsKey);
-			if (saved) {
-				const parsed = JSON.parse(saved);
-				if (Array.isArray(parsed))
-					return parsed.filter((x): x is string => typeof x === "string");
+			if (!saved) return [];
+
+			const normalized = normalizeRecents(JSON.parse(saved));
+			const migrated = JSON.stringify(normalized);
+			if (saved !== migrated) {
+				localStorage.setItem(this.recentsKey, migrated);
 			}
+			return normalized;
 		} catch (error) {
 			console.error("Failed to load recents from localStorage:", error);
 		}

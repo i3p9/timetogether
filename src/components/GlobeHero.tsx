@@ -3,13 +3,14 @@ import { motion } from "framer-motion";
 import { Settings as SettingsIcon, Plus } from "lucide-react";
 import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
 import { ScrubBar } from "./ScrubBar";
-import type { Friend } from "../types";
+import type { Friend, GlobeFrameRate } from "../types";
 
 const Globe = lazy(() => import("./Globe").then((m) => ({ default: m.Globe })));
 
 interface GlobeHeroProps {
 	friends: Friend[];
 	currentTime: Date;
+	globeFrameRate: GlobeFrameRate;
 	formatTime: (
 		date: Date,
 		timezone: string,
@@ -29,6 +30,7 @@ interface GlobeHeroProps {
 export function GlobeHero({
 	friends,
 	currentTime,
+	globeFrameRate,
 	formatTime,
 	getUserTimezone,
 	onSettingsToggle,
@@ -57,6 +59,7 @@ export function GlobeHero({
 					<Globe
 						friends={friends}
 						currentTime={currentTime}
+						frameRateLimit={globeFrameRate}
 						userTimezone={userTz}
 						onMarkerTap={onMarkerTap}
 					/>
