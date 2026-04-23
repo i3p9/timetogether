@@ -2,7 +2,25 @@
   "permissions": {
     "allow": [
       "Bash(npx tsx:*)",
-      "WebFetch(domain:github.com)"
+      "WebFetch(domain:github.com)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm build *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(pnpm format:check docs/PROGRESS.md)",
+      "Bash(pnpm format *)",
+      "Bash(pnpm vitest *)",
+      "Bash(pnpm dev *)",
+      "Bash(curl -sf http://localhost:5174/src/components/Globe.tsx)",
+      "Bash(curl -sf http://localhost:5174/src/pages/Home.tsx)",
+      "Bash(mkdir -p /Users/fahim/codes/projects/tz-buddy/src/vendor)",
+      "Bash(cp /Users/fahim/codes/projects/tz-buddy/node_modules/cobe/dist/index.esm.js /Users/fahim/codes/projects/tz-buddy/src/vendor/cobeSun.ts)",
+      "Bash(pnpm exec *)",
+      "Bash(pnpm typecheck *)",
+      "Bash(node *)",
+      "Bash(git commit *)"
     ],
     "deny": [],
     "ask": []
