@@ -105,10 +105,15 @@ describe("storage round-trip", () => {
 	});
 
 	it("round-trips settings", () => {
-		storage.saveSettings({ is24HourFormat: true, skyGradient: false });
+		storage.saveSettings({
+			is24HourFormat: true,
+			skyGradient: false,
+			showDayStrip: false,
+		});
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: true,
 			skyGradient: false,
+			showDayStrip: false,
 		});
 	});
 
@@ -116,11 +121,12 @@ describe("storage round-trip", () => {
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: false,
 			skyGradient: true,
+			showDayStrip: true,
 		});
 	});
 
 	it("back-fills new setting keys onto legacy saved payloads", () => {
-		// Pre-v2.3 payload missing skyGradient — should still load with the new default.
+		// Pre-v2.x payloads missing newer keys — should load with the new defaults.
 		localStorage.setItem(
 			"time-together-settings",
 			JSON.stringify({ is24HourFormat: true })
@@ -128,6 +134,7 @@ describe("storage round-trip", () => {
 		expect(storage.loadSettings()).toEqual({
 			is24HourFormat: true,
 			skyGradient: true,
+			showDayStrip: true,
 		});
 	});
 

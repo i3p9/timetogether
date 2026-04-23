@@ -123,6 +123,21 @@ export function getSkyColors(date: Date, timezone: string): SkyColors {
 	};
 }
 
+/**
+ * Sky horizon color at each integer hour 0–24, precomputed once. The day-strip
+ * renders this as a 24-step gradient; the palette is location-independent, so
+ * every card's strip uses the same array.
+ */
+export const SKY_HORIZON_BY_HOUR: readonly string[] = Array.from(
+	{ length: 25 },
+	(_, h) => {
+		const [lo, hi] = bracket(h);
+		const span = hi.hour - lo.hour || 1;
+		const t = (h - lo.hour) / span;
+		return oklchToHex(lerpOklch(lo.bottom, hi.bottom, t));
+	}
+);
+
 function hourInTimezone(
 	date: Date,
 	timezone: string

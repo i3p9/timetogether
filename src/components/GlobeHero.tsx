@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
+import { ScrubBar } from "./ScrubBar";
 import type { Friend } from "../types";
 
-const Globe = lazy(() =>
-	import("./Globe").then((m) => ({ default: m.Globe }))
-);
+const Globe = lazy(() => import("./Globe").then((m) => ({ default: m.Globe })));
 
 interface GlobeHeroProps {
 	friends: Friend[];
@@ -18,6 +17,11 @@ interface GlobeHeroProps {
 	getUserTimezone: () => string;
 	onSettingsToggle: () => void;
 	onMarkerTap?: (friendId: string) => void;
+	scrubOffsetMinutes: number;
+	scrubExpanded: boolean;
+	onScrubChange: (minutes: number) => void;
+	onScrubExpand: () => void;
+	onScrubCollapse: () => void;
 }
 
 export function GlobeHero({
@@ -27,6 +31,11 @@ export function GlobeHero({
 	getUserTimezone,
 	onSettingsToggle,
 	onMarkerTap,
+	scrubOffsetMinutes,
+	scrubExpanded,
+	onScrubChange,
+	onScrubExpand,
+	onScrubCollapse,
 }: GlobeHeroProps) {
 	const userTz = getUserTimezone();
 	const [time, ampm] = formatTime(currentTime, userTz);
@@ -65,6 +74,19 @@ export function GlobeHero({
 			>
 				<SettingsIcon size={18} />
 			</button>
+
+			<div className='absolute bottom-2 left-3 right-3 z-10'>
+				<ScrubBar
+					offsetMinutes={scrubOffsetMinutes}
+					expanded={scrubExpanded}
+					onChangeOffset={onScrubChange}
+					onExpand={onScrubExpand}
+					onCollapse={onScrubCollapse}
+					previewDate={currentTime}
+					userTimezone={userTz}
+					formatTime={formatTime}
+				/>
+			</div>
 		</section>
 	);
 }

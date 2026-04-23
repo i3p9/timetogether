@@ -26,6 +26,16 @@ export function HomePage({ settings }: HomePageProps) {
 	const [customLocation, setCustomLocation] = useState("");
 	const [showTimezoneDropdown, setShowTimezoneDropdown] = useState(false);
 	const [isInitialized, setIsInitialized] = useState(false);
+	const [previewOffsetMinutes, setPreviewOffsetMinutes] = useState(0);
+	const [scrubExpanded, setScrubExpanded] = useState(false);
+
+	// When the scrubber is active, every card + the corner clock should show the
+	// preview time. The globe's sun direction stays on real `Date.now()` inside
+	// the cobe tick loop (intentionally — the globe represents "now on Earth").
+	const displayTime =
+		previewOffsetMinutes === 0
+			? currentTime
+			: new Date(currentTime.getTime() + previewOffsetMinutes * 60_000);
 
 	// Load data from storage on mount
 	useEffect(() => {
@@ -200,19 +210,28 @@ export function HomePage({ settings }: HomePageProps) {
 		<div className='h-[100svh] md:h-[100dvh] flex flex-col font-system bg-gray-50 overflow-hidden safe-area-top safe-area-bottom'>
 			<GlobeHero
 				friends={friends}
-				currentTime={currentTime}
+				currentTime={displayTime}
 				formatTime={formatTime}
 				getUserTimezone={getUserTimezone}
 				onSettingsToggle={handleSettingsToggle}
 				onMarkerTap={focusFriend}
+				scrubOffsetMinutes={previewOffsetMinutes}
+				scrubExpanded={scrubExpanded}
+				onScrubChange={setPreviewOffsetMinutes}
+				onScrubExpand={() => setScrubExpanded(true)}
+				onScrubCollapse={() => {
+					setScrubExpanded(false);
+					setPreviewOffsetMinutes(0);
+				}}
 			/>
 
 			<FriendsList
 				friends={friends}
-				currentTime={currentTime}
+				currentTime={displayTime}
 				formatTime={formatTime}
 				getTimeOfDay={getTimeOfDay}
 				skyGradient={settings.skyGradient}
+				showDayStrip={settings.showDayStrip || scrubExpanded}
 				onEditFriend={openModal}
 				onDeleteFriend={deleteFriend}
 				onAddFriend={() => openModal()}

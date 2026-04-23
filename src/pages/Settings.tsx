@@ -138,6 +138,37 @@ export function SettingsPage({
 									></span>
 								</label>
 							</div>
+							<div className='flex items-center justify-between p-4'>
+								<div className='pr-4'>
+									<h3 className='text-base font-medium text-black'>
+										24-hour strip
+									</h3>
+									<p className='text-sm text-gray-500'>
+										Show a thin day/night gradient under each card with a marker
+										on the friend's current hour.
+									</p>
+								</div>
+								<label className='relative inline-block w-12 h-6'>
+									<input
+										type='checkbox'
+										checked={settings.showDayStrip}
+										onChange={(e) =>
+											onSettingsChange({
+												...settings,
+												showDayStrip: e.target.checked,
+											})
+										}
+										className='opacity-0 w-0 h-0'
+									/>
+									<span
+										className={`absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full transition-all ${
+											settings.showDayStrip ? "bg-sky-600" : "bg-gray-300"
+										} before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:transition-all before:rounded-full ${
+											settings.showDayStrip ? "before:translate-x-6" : ""
+										}`}
+									></span>
+								</label>
+							</div>
 						</div>
 					</div>
 

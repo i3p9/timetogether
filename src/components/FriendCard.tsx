@@ -3,6 +3,7 @@ import { getCountryFlag, getCountryForTimezone } from "../utils/countryFlags";
 import { formatOffset, getRelativeOffsetMinutes } from "../utils/offset";
 import { getSkyColors } from "../utils/skyColor";
 import { DragGrip } from "./DragGrip";
+import { DayStrip } from "./DayStrip";
 import { SkyDecor } from "./SkyDecor";
 import type { Friend } from "../types";
 
@@ -16,6 +17,7 @@ interface FriendCardProps {
 	) => Array<string>;
 	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
 	skyGradient: boolean;
+	showDayStrip: boolean;
 	longPressActive: boolean;
 	longPressProps: Record<string, unknown>;
 	dragHandleProps?: {
@@ -37,6 +39,7 @@ export function FriendCard({
 	formatTime,
 	getTimeOfDay,
 	skyGradient,
+	showDayStrip,
 	longPressActive,
 	longPressProps,
 	dragHandleProps,
@@ -77,13 +80,16 @@ export function FriendCard({
 		<div
 			data-friend-id={friend.id}
 			data-dark={skyGradient && sky.isDark ? "true" : "false"}
-			className={`friend-card relative overflow-hidden rounded-2xl border border-white/10 p-3 cursor-pointer select-none long-press-card ${
+			className={`friend-card relative overflow-hidden rounded-2xl border border-white/10 p-3 pb-4 cursor-pointer select-none long-press-card ${
 				skyGradient ? "friend-card-sky" : "friend-card-flat"
 			} ${longPressActive ? "long-press-active" : ""}`}
 			style={cardStyle}
 			{...longPressProps}
 		>
 			{skyGradient && <SkyDecor fractionalHour={sky.fractionalHour} />}
+			{skyGradient && showDayStrip && (
+				<DayStrip fractionalHour={sky.fractionalHour} isDark={sky.isDark} />
+			)}
 
 			<div className='friend-card-body relative flex items-center justify-between gap-3'>
 				<div className='flex-1 min-w-0'>

@@ -153,14 +153,40 @@ body {
 	}
 }
 
+/* SkyDecor clouds drift slowly sideways to sell "atmosphere over time".
+   Horizontal amplitude is small (viewBox units, ~6 out of 320) so nothing
+   leaves the card. Long duration + ease-in-out gives it a breath rather
+   than a scroll. Each cloud passes its own driftDuration + driftPhase so
+   they never move in lockstep. */
+@keyframes sky-cloud-drift {
+	0% {
+		transform: translateX(0) translateY(0);
+	}
+	50% {
+		transform: translateX(6px) translateY(-0.8px);
+	}
+	100% {
+		transform: translateX(0) translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	@keyframes sky-cloud-drift {
+		0%,
+		100% {
+			transform: none;
+		}
+	}
+}
+
 /* Globe hero */
 .globe-section {
 	background: radial-gradient(
-			ellipse at 50% 40%,
-			#1b2742 0%,
-			#0b1122 60%,
-			#070914 100%
-		);
+		ellipse at 50% 40%,
+		#1b2742 0%,
+		#0b1122 60%,
+		#070914 100%
+	);
 }
 
 .globe-wrapper {
@@ -314,6 +340,47 @@ button {
 	-webkit-appearance: none;
 	-moz-appearance: none;
 	appearance: none;
+}
+
+/* Scrub bar — reverse-preview slider inside the dark globe hero. */
+.scrub-slider {
+	appearance: none;
+	-webkit-appearance: none;
+	height: 4px;
+	border-radius: 2px;
+	background: #e5e7eb;
+	outline: none;
+	cursor: pointer;
+}
+
+.scrub-slider-dark {
+	background: rgba(255, 255, 255, 0.22);
+}
+
+.scrub-slider::-webkit-slider-thumb {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #fff;
+	border: 2px solid #f59e0b;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	cursor: grab;
+}
+
+.scrub-slider::-webkit-slider-thumb:active {
+	cursor: grabbing;
+}
+
+.scrub-slider::-moz-range-thumb {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #fff;
+	border: 2px solid #f59e0b;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	cursor: grab;
 }
 
 /* Install prompt animation */

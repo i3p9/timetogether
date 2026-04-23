@@ -45,9 +45,7 @@ export function Globe({
 
 	const home = useMemo(() => {
 		const record = getTimezoneRecord(userTimezone);
-		return record
-			? { lat: record.lat, lon: record.lon }
-			: { lat: 0, lon: 0 };
+		return record ? { lat: record.lat, lon: record.lon } : { lat: 0, lon: 0 };
 	}, [userTimezone]);
 
 	const markers = useMemo<FriendMarker[]>(() => {
@@ -125,7 +123,10 @@ export function Globe({
 			const sub = getSubsolarPoint();
 			const sunDir = sunDirectionFromSubsolar(sub);
 
-			if (!drag.dragging && now - drag.lastInteraction > IDLE_BEFORE_AUTOROTATE_MS) {
+			if (
+				!drag.dragging &&
+				now - drag.lastInteraction > IDLE_BEFORE_AUTOROTATE_MS
+			) {
 				drag.autoPhi += AUTO_ROTATE_SPEED;
 			}
 
@@ -299,7 +300,7 @@ function projectLabels(
 		//   clipY = sy
 		// → screen % = (clip + 1) / 2
 		const px = ((sx / aspect + 1) / 2) * width;
-		const py = ((1 - (sy + 1) / 2)) * height; // invert Y for DOM (origin top-left)
+		const py = (1 - (sy + 1) / 2) * height; // invert Y for DOM (origin top-left)
 
 		el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, calc(-100% - 10px))`;
 		el.style.opacity = String(Math.min(1, lz * 2 + 0.2));

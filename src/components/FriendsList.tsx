@@ -23,6 +23,7 @@ interface DraggableFriendItemProps {
 	) => Array<string>;
 	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
 	skyGradient: boolean;
+	showDayStrip: boolean;
 	longPressActive: boolean;
 	longPressProps: Record<string, unknown>;
 }
@@ -33,6 +34,7 @@ function DraggableFriendItem({
 	formatTime,
 	getTimeOfDay,
 	skyGradient,
+	showDayStrip,
 	longPressActive,
 	longPressProps,
 }: DraggableFriendItemProps) {
@@ -58,6 +60,7 @@ function DraggableFriendItem({
 				formatTime={formatTime}
 				getTimeOfDay={getTimeOfDay}
 				skyGradient={skyGradient}
+				showDayStrip={showDayStrip}
 				longPressActive={longPressActive}
 				longPressProps={longPressProps}
 				dragHandleProps={{
@@ -81,6 +84,7 @@ interface FriendsListProps {
 	) => Array<string>;
 	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
 	skyGradient: boolean;
+	showDayStrip: boolean;
 	onEditFriend: (friend: Friend) => void;
 	onDeleteFriend: (id: string) => void;
 	onAddFriend: () => void;
@@ -93,6 +97,7 @@ export function FriendsList({
 	formatTime,
 	getTimeOfDay,
 	skyGradient,
+	showDayStrip,
 	onEditFriend,
 	onDeleteFriend,
 	onAddFriend,
@@ -209,6 +214,7 @@ export function FriendsList({
 										formatTime={formatTime}
 										getTimeOfDay={getTimeOfDay}
 										skyGradient={skyGradient}
+										showDayStrip={showDayStrip}
 										longPressActive={longPressActive === friend.id}
 										longPressProps={createLongPressHandlers(friend)}
 									/>

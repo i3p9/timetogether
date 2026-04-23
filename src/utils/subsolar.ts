@@ -18,8 +18,7 @@ export function getSubsolarPoint(date: Date = new Date()): Subsolar {
 	const diff = date.getTime() - start;
 	const dayOfYear = Math.floor(diff / 86_400_000);
 
-	const decl =
-		-23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
+	const decl = -23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
 
 	// Equation of time (minutes) — corrects for Earth's elliptical orbit.
 	const b = ((2 * Math.PI) / 365) * (dayOfYear - 81);
