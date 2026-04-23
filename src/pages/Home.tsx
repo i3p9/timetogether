@@ -1,67 +1,96 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { storage } from "../storage";
-import { searchTimezones, TimezoneData } from "../timezones";
-import { TimeDisplay } from "../components/TimeDisplay";
+import { getTimezoneRecord } from "../data/timezones";
+import type { TimezoneRecord } from "../data/types";
+import type { Friend, Settings } from "../types";
+import { GlobeHero } from "../components/GlobeHero";
 import { FriendsList } from "../components/FriendsList";
 import { FriendModal } from "../components/FriendModal";
 import { InstallPrompt } from "../components/InstallPrompt";
-
-interface Friend {
-	id: string;
-	name: string;
-	timezone: string;
-	timezoneDisplay: string;
-	customLocation?: string;
-	addedAt: Date;
-}
-
-interface Settings {
-	is24HourFormat: boolean;
-}
 
 interface HomePageProps {
 	settings: Settings;
 }
 
+const MINUTE_MS = 60_000;
+
+// iOS Safari doesn't expose `crypto.randomUUID` in insecure contexts (e.g. the
+// Vite dev server reached over LAN HTTP). `getRandomValues` is available there,
+// so fall back to an RFC4122 v4 constructed from 16 random bytes.
+function generateId(): string {
+	if (
+		typeof crypto !== "undefined" &&
+		typeof crypto.randomUUID === "function"
+	) {
+		return crypto.randomUUID();
+	}
+	const bytes = new Uint8Array(16);
+	if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+		crypto.getRandomValues(bytes);
+	} else {
+		for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+	}
+	bytes[6] = (bytes[6] & 0x0f) | 0x40;
+	bytes[8] = (bytes[8] & 0x3f) | 0x80;
+	const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"));
+	return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
+}
+
 export function HomePage({ settings }: HomePageProps) {
 	const navigate = useNavigate();
-	const [currentTime, setCurrentTime] = useState(new Date());
-	const [friends, setFriends] = useState<Friend[]>([]);
+	const [currentTime, setCurrentTime] = useState(() => new Date());
+	const [friends, setFriends] = useState<Friend[]>(() => storage.loadFriends());
 	const [showModal, setShowModal] = useState(false);
-	const [editingFriend, setEditingFriend] = useState<Friend | null>(
-		null
-	);
+	const [editingFriend, setEditingFriend] = useState<Friend | null>(null);
 	const [friendName, setFriendName] = useState("");
 	const [selectedTimezone, setSelectedTimezone] =
-		useState<TimezoneData | null>(null);
+		useState<TimezoneRecord | null>(null);
 	const [timezoneSearch, setTimezoneSearch] = useState("");
 	const [customLocation, setCustomLocation] = useState("");
-	const [showTimezoneDropdown, setShowTimezoneDropdown] =
-		useState(false);
-	const [isInitialized, setIsInitialized] = useState(false);
+	const [showTimezoneDropdown, setShowTimezoneDropdown] = useState(false);
+	const [previewOffsetMinutes, setPreviewOffsetMinutes] = useState(0);
+	const [scrubExpanded, setScrubExpanded] = useState(false);
+	const hasLoadedFriendsRef = useRef(false);
 
-	// Load data from storage on mount
-	useEffect(() => {
-		const savedFriends = storage.loadFriends();
-		setFriends(savedFriends);
-		setIsInitialized(true);
-	}, []);
+	// When the scrubber is active, every card + the corner clock should show the
+	// preview time. The globe's sun direction stays on real `Date.now()` inside
+	// the cobe tick loop (intentionally — the globe represents "now on Earth").
+	const displayTime =
+		previewOffsetMinutes === 0
+			? currentTime
+			: new Date(currentTime.getTime() + previewOffsetMinutes * 60_000);
 
-	// Save friends to storage whenever friends change (but only after initial load)
+	// Save friends to storage whenever friends change, but skip the first render
+	// because `useState(() => storage.loadFriends())` already hydrated from disk.
 	useEffect(() => {
-		if (isInitialized) {
-			storage.saveFriends(friends);
+		if (!hasLoadedFriendsRef.current) {
+			hasLoadedFriendsRef.current = true;
+			return;
 		}
-	}, [friends, isInitialized]);
+		storage.saveFriends(friends);
+	}, [friends]);
 
-	// Update current time every second
+	// Nothing in the UI shows seconds, so re-render on minute boundaries instead
+	// of forcing the whole tree to update every second.
 	useEffect(() => {
-		const interval = setInterval(() => {
-			setCurrentTime(new Date());
-		}, 1000);
+		let timeoutId: number | null = null;
+		let intervalId: number | null = null;
 
-		return () => clearInterval(interval);
+		const syncToMinuteBoundary = () => {
+			setCurrentTime(new Date());
+			intervalId = window.setInterval(() => {
+				setCurrentTime(new Date());
+			}, MINUTE_MS);
+		};
+
+		const delay = MINUTE_MS - (Date.now() % MINUTE_MS);
+		timeoutId = window.setTimeout(syncToMinuteBoundary, delay);
+
+		return () => {
+			if (timeoutId !== null) window.clearTimeout(timeoutId);
+			if (intervalId !== null) window.clearInterval(intervalId);
+		};
 	}, []);
 
 	// Handle viewport height for iOS Safari
@@ -77,10 +106,7 @@ export function HomePage({ settings }: HomePageProps) {
 
 		return () => {
 			window.removeEventListener("resize", setViewportHeight);
-			window.removeEventListener(
-				"orientationchange",
-				setViewportHeight
-			);
+			window.removeEventListener("orientationchange", setViewportHeight);
 		};
 	}, []);
 
@@ -97,10 +123,7 @@ export function HomePage({ settings }: HomePageProps) {
 		};
 
 		// Break formatted result into parts
-		const parts = new Intl.DateTimeFormat(
-			"en-US",
-			options
-		).formatToParts(date);
+		const parts = new Intl.DateTimeFormat("en-US", options).formatToParts(date);
 
 		const time = parts
 			.filter((p) => p.type !== "dayPeriod") // keep literals like ":" intact
@@ -135,10 +158,7 @@ export function HomePage({ settings }: HomePageProps) {
 		if (friend) {
 			setEditingFriend(friend);
 			setFriendName(friend.name);
-			const timezoneData = searchTimezones("").find(
-				(tz) => tz.id === friend.timezone
-			);
-			setSelectedTimezone(timezoneData || null);
+			setSelectedTimezone(getTimezoneRecord(friend.timezone) ?? null);
 			setTimezoneSearch(friend.timezoneDisplay || "");
 			setCustomLocation(friend.customLocation || "");
 		} else {
@@ -174,18 +194,20 @@ export function HomePage({ settings }: HomePageProps) {
 								timezone: selectedTimezone.id,
 								timezoneDisplay: selectedTimezone.displayName,
 								customLocation: customLocation.trim() || undefined,
-						  }
+							}
 						: f
 				)
 			);
 		} else {
+			const maxOrder = friends.reduce((m, f) => Math.max(m, f.order), -1);
 			const newFriend: Friend = {
-				id: Date.now().toString(),
+				id: generateId(),
 				name: friendName.trim(),
 				timezone: selectedTimezone.id,
 				timezoneDisplay: selectedTimezone.displayName,
 				customLocation: customLocation.trim() || undefined,
 				addedAt: new Date(),
+				order: maxOrder + 1,
 			};
 			setFriends([...friends, newFriend]);
 		}
@@ -197,28 +219,58 @@ export function HomePage({ settings }: HomePageProps) {
 		setFriends(friends.filter((f) => f.id !== id));
 	};
 
+	// Drag reorder callback — Reorder.Group hands us the new sequence;
+	// we re-stamp `order` to match so the next load preserves it.
+	const reorderFriends = (next: Friend[]) => {
+		setFriends(next.map((f, i) => ({ ...f, order: i })));
+	};
+
 	const handleSettingsToggle = () => {
 		navigate("/settings");
 	};
 
+	const focusFriend = (friendId: string) => {
+		const el = document.querySelector<HTMLElement>(
+			`[data-friend-id="${friendId}"]`
+		);
+		if (!el) return;
+		el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		el.classList.add("friend-card-focus");
+		window.setTimeout(() => el.classList.remove("friend-card-focus"), 1200);
+	};
+
 	return (
 		<div className='h-[100svh] md:h-[100dvh] flex flex-col font-system bg-gray-50 overflow-hidden safe-area-top safe-area-bottom'>
-			<TimeDisplay
-				currentTime={currentTime}
+			<GlobeHero
+				friends={friends}
+				currentTime={displayTime}
+				globeFrameRate={settings.globeFrameRate}
 				formatTime={formatTime}
 				getUserTimezone={getUserTimezone}
-				showSettings={false}
 				onSettingsToggle={handleSettingsToggle}
+				onMarkerTap={focusFriend}
+				onAddFriend={() => openModal()}
+				scrubOffsetMinutes={previewOffsetMinutes}
+				scrubExpanded={scrubExpanded}
+				onScrubChange={setPreviewOffsetMinutes}
+				onScrubExpand={() => setScrubExpanded(true)}
+				onScrubCollapse={() => {
+					setScrubExpanded(false);
+					setPreviewOffsetMinutes(0);
+				}}
 			/>
 
 			<FriendsList
 				friends={friends}
-				currentTime={currentTime}
+				currentTime={displayTime}
 				formatTime={formatTime}
 				getTimeOfDay={getTimeOfDay}
+				skyGradient={settings.skyGradient}
+				showDayStrip={settings.showDayStrip || scrubExpanded}
 				onEditFriend={openModal}
 				onDeleteFriend={deleteFriend}
 				onAddFriend={() => openModal()}
+				onReorderFriends={reorderFriends}
 			/>
 
 			<FriendModal

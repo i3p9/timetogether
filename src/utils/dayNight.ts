@@ -4,10 +4,7 @@
  * @param timezone - The IANA timezone string (e.g., "America/New_York")
  * @returns "day" or "night" as a string
  */
-export function getDayOrNight(
-	date: Date,
-	timezone: string
-): "day" | "night" {
+export function getDayOrNight(date: Date, timezone: string): "day" | "night" {
 	try {
 		// Get the time in the specified timezone
 		const timeInTimezone = new Date(
@@ -26,10 +23,7 @@ export function getDayOrNight(
 		}
 	} catch (error) {
 		// Fallback to current time if timezone conversion fails
-		console.warn(
-			`Failed to get time for timezone ${timezone}:`,
-			error
-		);
+		console.warn(`Failed to get time for timezone ${timezone}:`, error);
 		const hour = date.getHours();
 		if (hour >= 6 && hour < 18) {
 			return "day";
@@ -66,10 +60,7 @@ export function getTimeOfDayDetailed(
 			return "night";
 		}
 	} catch (error) {
-		console.warn(
-			`Failed to get time for timezone ${timezone}:`,
-			error
-		);
+		console.warn(`Failed to get time for timezone ${timezone}:`, error);
 		const hour = date.getHours();
 
 		if (hour >= 6 && hour < 12) {

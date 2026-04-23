@@ -1,17 +1,84 @@
-import { Plus, Sun, Moon, EggOff } from "lucide-react";
-import { useState } from "react";
-import { getCountryFlag } from "../utils/countryFlags";
-import { TIMEZONE_DATA } from "../timezones";
+import { Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+	AnimatePresence,
+	motion,
+	Reorder,
+	useDragControls,
+} from "framer-motion";
 import { ContextMenu } from "./ContextMenu";
-import { getDayOrNight } from "../utils/dayNight";
+import { EmptySky } from "./EmptySky";
+import { FriendCard } from "./FriendCard";
+import type { Friend } from "../types";
 
-interface Friend {
-	id: string;
-	name: string;
-	timezone: string;
-	timezoneDisplay: string;
-	customLocation?: string;
-	addedAt: Date;
+const cardSpring = {
+	type: "spring" as const,
+	stiffness: 380,
+	damping: 30,
+	mass: 0.8,
+};
+
+interface DraggableFriendItemProps {
+	friend: Friend;
+	currentTime: Date;
+	formatTime: (
+		date: Date,
+		timezone: string,
+		is24Hour?: boolean
+	) => Array<string>;
+	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
+	skyGradient: boolean;
+	showDayStrip: boolean;
+	longPressActive: boolean;
+	longPressProps: Record<string, unknown>;
+	mountDelay: number;
+}
+
+function DraggableFriendItem({
+	friend,
+	currentTime,
+	formatTime,
+	getTimeOfDay,
+	skyGradient,
+	showDayStrip,
+	longPressActive,
+	longPressProps,
+	mountDelay,
+}: DraggableFriendItemProps) {
+	const dragControls = useDragControls();
+	return (
+		<Reorder.Item
+			value={friend}
+			dragListener={false}
+			dragControls={dragControls}
+			initial={{ opacity: 0, scale: 0.92, y: -8 }}
+			animate={{ opacity: 1, scale: 1, y: 0 }}
+			exit={{
+				opacity: 0,
+				scale: 0.85,
+				transition: { duration: 0.18, ease: "easeIn" },
+			}}
+			transition={{ ...cardSpring, delay: mountDelay }}
+			whileDrag={{ scale: 1.03, zIndex: 10 }}
+		>
+			<FriendCard
+				friend={friend}
+				currentTime={currentTime}
+				formatTime={formatTime}
+				getTimeOfDay={getTimeOfDay}
+				skyGradient={skyGradient}
+				showDayStrip={showDayStrip}
+				longPressActive={longPressActive}
+				longPressProps={longPressProps}
+				dragHandleProps={{
+					onPointerDown: (e: React.PointerEvent) => {
+						e.stopPropagation();
+						dragControls.start(e);
+					},
+				}}
+			/>
+		</Reorder.Item>
+	);
 }
 
 interface FriendsListProps {
@@ -23,9 +90,12 @@ interface FriendsListProps {
 		is24Hour?: boolean
 	) => Array<string>;
 	getTimeOfDay: (date: Date, timezone: string) => Array<string>;
+	skyGradient: boolean;
+	showDayStrip: boolean;
 	onEditFriend: (friend: Friend) => void;
 	onDeleteFriend: (id: string) => void;
 	onAddFriend: () => void;
+	onReorderFriends: (next: Friend[]) => void;
 }
 
 export function FriendsList({
@@ -33,13 +103,14 @@ export function FriendsList({
 	currentTime,
 	formatTime,
 	getTimeOfDay,
+	skyGradient,
+	showDayStrip,
 	onEditFriend,
 	onDeleteFriend,
 	onAddFriend,
+	onReorderFriends,
 }: FriendsListProps) {
-	const sortedFriends = [...friends].sort((a, b) =>
-		a.name.localeCompare(b.name)
-	);
+	const sortedFriends = [...friends].sort((a, b) => a.order - b.order);
 
 	const [contextMenu, setContextMenu] = useState<{
 		friend: Friend;
@@ -47,68 +118,15 @@ export function FriendsList({
 		y: number;
 	} | null>(null);
 
-	const [longPressActive, setLongPressActive] = useState<
-		string | null
-	>(null);
+	const [longPressActive, setLongPressActive] = useState<string | null>(null);
 
-	const getCountryForTimezone = (timezoneId: string): string => {
-		const timezoneData = TIMEZONE_DATA.find(
-			(tz) => tz.id === timezoneId
-		);
-		return timezoneData?.country || "Unknown";
-	};
-
-	const getTimezoneOffset = (timezone: string): number => {
-		const now = new Date();
-		const userOffset = now.getTimezoneOffset();
-		const friendDate = new Date(
-			now.toLocaleString("en-US", { timeZone: timezone })
-		);
-		const friendOffset =
-			(now.getTime() - friendDate.getTime()) / (1000 * 60);
-		return Math.round((userOffset - friendOffset) / 60);
-	};
-
-	const getDateForTimezone = (
-		date: Date,
-		timezone: string
-	): Array<string> => {
-		const userDate = new Date().toDateString();
-		const friendDate = new Date(
-			date.toLocaleString("en-US", { timeZone: timezone })
-		).toDateString();
-
-		const offset = getTimezoneOffset(timezone);
-		const offsetText = offset > 0 ? `+${offset}` : `${offset}`;
-
-		if (friendDate === userDate) {
-			return ["Today", offsetText];
-		}
-
-		// Check if it's tomorrow or yesterday
-		const tomorrow = new Date();
-		tomorrow.setDate(tomorrow.getDate() + 1);
-		const yesterday = new Date();
-		yesterday.setDate(yesterday.getDate() - 1);
-
-		if (friendDate === tomorrow.toDateString()) {
-			return ["Tomorrow", offsetText];
-		}
-
-		if (friendDate === yesterday.toDateString()) {
-			return ["Yesterday", offsetText];
-		}
-
-		// Otherwise return the date
-		const formattedDate = new Date(
-			date.toLocaleString("en-US", { timeZone: timezone })
-		).toLocaleDateString("en-US", {
-			timeZone: timezone,
-			month: "short",
-			day: "numeric",
-		});
-		return [formattedDate, offsetText];
-	};
+	// Stagger cards on the *first* mount only; subsequent adds animate normally
+	// without inherited delay.
+	const [initialMount, setInitialMount] = useState(true);
+	useEffect(() => {
+		const t = window.setTimeout(() => setInitialMount(false), 800);
+		return () => window.clearTimeout(t);
+	}, []);
 
 	const handleLongPress = (
 		friend: Friend,
@@ -123,53 +141,42 @@ export function FriendsList({
 				? event.touches[0].clientY
 				: (event as React.MouseEvent).clientY;
 
-		setContextMenu({
-			friend,
-			x,
-			y,
-		});
+		setContextMenu({ friend, x, y });
 	};
 
-	const closeContextMenu = () => {
-		setContextMenu(null);
-	};
+	const closeContextMenu = () => setContextMenu(null);
 
-	// Single long press handler for all friends
+	type LongPressEl = HTMLElement & { longPressTimeout?: number | null };
 	const createLongPressHandlers = (friend: Friend) => {
 		const start = (event: React.TouchEvent | React.MouseEvent) => {
 			event.preventDefault();
-
-			// Add push-in effect immediately
 			setLongPressActive(friend.id);
 
 			const timeout = window.setTimeout(() => {
-				// Trigger long press - don't check state since it's async
 				handleLongPress(friend, event);
 				setLongPressActive(null);
 			}, 600);
 
-			// Store timeout on the element to clear it later
-			const element = event.currentTarget as HTMLElement;
-			(element as any).longPressTimeout = timeout;
+			const element = event.currentTarget as LongPressEl;
+			element.longPressTimeout = timeout;
 		};
 
 		const clear = () => {
 			setLongPressActive(null);
-			// Clear any existing timeout
 			const element = document.querySelector(
 				`[data-friend-id="${friend.id}"]`
-			) as HTMLElement;
-			if (element && (element as any).longPressTimeout) {
-				window.clearTimeout((element as any).longPressTimeout);
-				(element as any).longPressTimeout = null;
+			) as LongPressEl | null;
+			if (element && element.longPressTimeout) {
+				window.clearTimeout(element.longPressTimeout);
+				element.longPressTimeout = null;
 			}
 		};
 
 		const end = (event: React.TouchEvent | React.MouseEvent) => {
-			const element = event.currentTarget as HTMLElement;
-			if ((element as any).longPressTimeout) {
-				window.clearTimeout((element as any).longPressTimeout);
-				(element as any).longPressTimeout = null;
+			const element = event.currentTarget as LongPressEl;
+			if (element.longPressTimeout) {
+				window.clearTimeout(element.longPressTimeout);
+				element.longPressTimeout = null;
 			}
 			setLongPressActive(null);
 		};
@@ -181,38 +188,28 @@ export function FriendsList({
 			onTouchEnd: end,
 			onMouseLeave: clear,
 			onTouchCancel: clear,
-			onContextMenu: (e: React.MouseEvent) => {
-				// Prevent browser context menu on right-click
-				e.preventDefault();
-			},
+			onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
 		};
 	};
 
-	const colorMap: Record<string, string> = {
-		red: "text-red-500",
-		green: "text-green-500",
-		amber: "text-amber-500",
-		yellow: "text-yellow-500",
-		orange: "text-orange-500",
-	};
-
 	return (
-		<main className='flex-1 bg-white flex flex-col overflow-hidden'>
-			{/* Scrollable friends list */}
+		<motion.main
+			className='relative flex-1 bg-white flex flex-col overflow-hidden'
+			initial={{ opacity: 0, y: 18 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{ duration: 0.55, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+		>
 			<div className='flex-1 overflow-y-auto px-4 native-scroll'>
-				<div className='py-4'>
+				<div className='pt-2 pb-24'>
 					{sortedFriends.length === 0 ? (
-						/* Empty state */
 						<div className='flex-1 flex flex-col items-center justify-center h-full min-h-[300px] text-center px-6'>
-							<div className='w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6'>
-								<EggOff size={32} className='text-gray-400' />
-							</div>
-							<h3 className='text-xl font-semibold text-gray-800 mb-2'>
-								No timezones added yet
+							<EmptySky size={140} className='text-sky-700 mb-4' />
+							<h3 className='font-display text-2xl font-medium tracking-tight text-gray-800 mb-2'>
+								Nobody on the clock yet
 							</h3>
 							<p className='text-gray-500 mb-8 max-w-sm'>
-								Add friends, family, or colleagues to track their time
-								zones and stay connected across the globe.
+								Add a friend, partner, or coworker — their local time will live
+								here.
 							</p>
 							<button
 								onClick={onAddFriend}
@@ -222,107 +219,44 @@ export function FriendsList({
 							</button>
 						</div>
 					) : (
-						sortedFriends.map((friend, index) => {
-							const longPressProps = createLongPressHandlers(friend);
-							const [time, ampm] = formatTime(
-								currentTime,
-								friend.timezone
-							);
-							const [timeOfDay, color] = getTimeOfDay(
-								currentTime,
-								friend.timezone
-							);
-							const [relativeDay, offset] = getDateForTimezone(
-								currentTime,
-								friend.timezone
-							);
-
-							return (
-								<div key={friend.id}>
-									<div
-										data-friend-id={friend.id}
-										className={`bg-white/80 backdrop-blur rounded-2xl p-2 border border-gray-100/50 ios-card flex justify-between items-center cursor-pointer select-none long-press-card ${
-											longPressActive === friend.id
-												? "long-press-active"
-												: ""
-										}`}
-										{...longPressProps}
-									>
-										<div className='flex-1'>
-											<div className='flex items-center justify-between'>
-												<h3 className='text-xl font-medium text-black m-0'>
-													{friend.name}
-												</h3>
-											</div>
-											<div className='flex items-center gap-1 text-gray-600 text-sm mb-1'>
-												<span className='text-sm'>
-													{getCountryFlag(
-														getCountryForTimezone(friend.timezone)
-													)}
-												</span>
-												<span>
-													{friend.customLocation ||
-														friend.timezoneDisplay ||
-														friend.timezone.replace("_", " ")}
-												</span>
-											</div>
-											<div
-												className={`${colorMap[color]} text-xs font-medium`}
-											>
-												{timeOfDay}
-											</div>
-										</div>
-										<div className='text-right flex flex-col items-end gap-1'>
-											<div className='flex items-center gap-2'>
-												{getDayOrNight(
-													currentTime,
-													friend.timezone
-												) === "day" ? (
-													<Sun
-														size={16}
-														className='text-yellow-500'
-													/>
-												) : (
-													<Moon size={16} className='text-blue-500' />
-												)}
-												<span className='text-2xl font-mono font-semibold text-black'>
-													{time}
-													<span className='ml-1 text-sm'>
-														{ampm ? ampm : null}
-													</span>
-												</span>
-											</div>
-											<span className='text-sm text-gray-400'>
-												{relativeDay}{" "}
-												<span className='text-xs'>{offset}</span>
-											</span>
-										</div>
-									</div>
-									{/* Divider between friends */}
-									{index < sortedFriends.length - 1 && (
-										<div className='h-3' />
-									)}
-								</div>
-							);
-						})
+						<Reorder.Group
+							axis='y'
+							values={sortedFriends}
+							onReorder={onReorderFriends}
+							className='flex flex-col gap-2'
+						>
+							<AnimatePresence initial={initialMount}>
+								{sortedFriends.map((friend, index) => (
+									<DraggableFriendItem
+										key={friend.id}
+										friend={friend}
+										currentTime={currentTime}
+										formatTime={formatTime}
+										getTimeOfDay={getTimeOfDay}
+										skyGradient={skyGradient}
+										showDayStrip={showDayStrip}
+										longPressActive={longPressActive === friend.id}
+										longPressProps={createLongPressHandlers(friend)}
+										mountDelay={initialMount ? 0.45 + index * 0.07 : 0}
+									/>
+								))}
+							</AnimatePresence>
+						</Reorder.Group>
 					)}
 				</div>
 			</div>
 
-			{/* Fixed add button */}
 			{sortedFriends.length > 0 && (
-				<div className='px-4 pb-2 pt-4 bg-white/95 backdrop-blur'>
-					<button
-						className='w-full bg-sky-600 text-white border-none py-4 rounded-2xl text-base cursor-pointer flex items-center justify-center gap-2 native-button shadow-lg shadow-sky-600/25'
-						onClick={onAddFriend}
-					>
-						<Plus size={20} />
-						Add new
-					</button>
-				</div>
+				<button
+					type='button'
+					onClick={onAddFriend}
+					aria-label='Add timezone'
+					className='absolute bottom-5 right-5 z-20 w-14 h-14 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-lg shadow-sky-600/40 native-button touch-manipulation'
+				>
+					<Plus size={24} strokeWidth={2.25} />
+				</button>
 			)}
 
-			{/* Context Menu */}
 			{contextMenu && (
 				<ContextMenu
 					x={contextMenu.x}
@@ -332,6 +266,6 @@ export function FriendsList({
 					onClose={closeContextMenu}
 				/>
 			)}
-		</main>
+		</motion.main>
 	);
 }
